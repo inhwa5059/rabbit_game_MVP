@@ -21,7 +21,7 @@ const CARROT_CLEARANCE = 140;
 const SNAIL_STOMP_TOLERANCE = 4;
 const GOLDEN_DURATION_MS = 8000;
 const GOLDEN_CARROT_SEARCH_DISTANCE = 800;
-const ROUND_DISTANCE = 42000;
+const ROUND_DISTANCE = 21000;
 const ROUND_BONUS = 500;
 
 export class GameScene extends Phaser.Scene {
@@ -80,6 +80,12 @@ export class GameScene extends Phaser.Scene {
       .setCollideWorldBounds(false);
 
     this.livesText = this.add.text(0, 0, `남은 목숨: ${this.lives}`, {
+      fontFamily: 'sans-serif',
+      fontSize: '20px',
+      color: '#30415f',
+      fontStyle: 'bold',
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
+    this.remainingDistanceText = this.add.text(0, 0, '', {
       fontFamily: 'sans-serif',
       fontSize: '20px',
       color: '#30415f',
@@ -157,6 +163,7 @@ export class GameScene extends Phaser.Scene {
     this.nextSnailX = this.todoli.x + Math.max(gameSize.width * 1.15, 900);
     this.nextGoldenCarrotX = this.todoli.x + Math.max(gameSize.width * 1.3, 1200);
     this.beginRound();
+    this.updateRemainingDistance();
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.jump, this);
 
@@ -187,6 +194,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.isGameActive = false;
+    this.remainingDistanceText.setText('남은 거리: 0');
     this.todoli.body.setVelocity(0, 0);
     this.clearRoundEntities();
     this.destinationMarker?.destroy();
@@ -292,7 +300,11 @@ export class GameScene extends Phaser.Scene {
     const topHudY = height * 0.05;
     const livesHudY = !isLandscape && width < 500 ? height * 0.23 : topHudY;
     this.livesText.setPosition(width - 20, livesHudY);
-    this.livesText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
+    const hudFontSize = Math.max(16, Math.min(22, shortSide * 0.045));
+    this.livesText.setFontSize(hudFontSize);
+    this.remainingDistanceText
+      .setPosition(width - 20, livesHudY + this.livesText.height + 6)
+      .setFontSize(hudFontSize);
     this.scoreText.setPosition(20, topHudY);
     this.scoreText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
 
@@ -351,6 +363,19 @@ export class GameScene extends Phaser.Scene {
 
     camera.scrollX = Phaser.Math.Linear(camera.scrollX, targetScrollX, smoothing);
     camera.scrollY = 0;
+    this.updateRemainingDistance();
+  }
+
+  updateRemainingDistance() {
+    if (!this.isGameActive) {
+      return;
+    }
+
+    const camera = this.cameras.main;
+    const playerScreenX = this.todoli.x - camera.scrollX;
+    const playerWorldX = camera.scrollX + playerScreenX;
+    const remaining = Math.max(0, Math.ceil(this.roundEndX - playerWorldX));
+    this.remainingDistanceText.setText(`남은 거리: ${remaining.toLocaleString('ko-KR')}`);
   }
 
   jump() {
@@ -742,6 +767,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.isGameActive = false;
+    this.remainingDistanceText.setText('남은 거리: 0');
     this.session.score = this.scoreManager.score;
     this.todoli.body.setVelocity(0, 0);
     this.tweens.killTweensOf(this.todoli);
