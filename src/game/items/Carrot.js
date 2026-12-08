@@ -9,11 +9,12 @@ export class Carrot extends Phaser.GameObjects.Container {
     scene,
     x,
     groundY,
-    { kind = 'carrot' } = {},
+    { kind = 'carrot', heightOffset = GROUND_OFFSET } = {},
   ) {
-    super(scene, x, groundY - GROUND_OFFSET);
+    super(scene, x, groundY - heightOffset);
 
     this.kind = kind;
+    this.heightOffset = heightOffset;
     this.itemWidth = WIDTH;
     this.itemHeight = HEIGHT;
     this.setSize(WIDTH, HEIGHT);
@@ -27,7 +28,7 @@ export class Carrot extends Phaser.GameObjects.Container {
   }
 
   placeOnGround(groundY) {
-    this.setY(groundY - GROUND_OFFSET);
+    this.setY(groundY - this.heightOffset);
     const body = this.body;
     body.world.staticTree.remove(body);
     body.position.set(this.x - body.halfWidth, this.y - body.halfHeight);

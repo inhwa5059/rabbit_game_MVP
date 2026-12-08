@@ -36,3 +36,29 @@ body {
   display: block;
   touch-action: manipulation;
 }
+
+.orientation-prompt {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  .orientation-prompt {
+    position: fixed;
+    z-index: 20;
+    top: 50%;
+    left: 50%;
+    display: block;
+    max-width: calc(100vw - 32px);
+    padding: 12px 18px;
+    transform: translate(-50%, -50%);
+    border: 2px solid rgba(48, 65, 95, 0.2);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 8px 26px rgba(48, 65, 95, 0.2);
+    color: #30415f;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    pointer-events: none;
+  }
+}

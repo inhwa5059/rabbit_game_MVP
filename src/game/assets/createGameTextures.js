@@ -278,6 +278,60 @@ function createTree(scene) {
   });
 }
 
+function createDestinationHouse(scene) {
+  createTexture(scene, 'destination-house', 240, 200, (graphics) => {
+    graphics.fillStyle(0x34445d, 0.18);
+    graphics.fillEllipse(120, 190, 218, 16);
+    graphics.fillStyle(0x9bd786, 1);
+    graphics.fillEllipse(27, 178, 36, 15);
+    graphics.fillEllipse(213, 178, 36, 15);
+    graphics.fillStyle(0xf4dfbd, 1);
+    graphics.lineStyle(5, 0x8c6b56, 1);
+    graphics.fillRoundedRect(35, 83, 170, 99, 8);
+    graphics.strokeRoundedRect(35, 83, 170, 99, 8);
+    graphics.fillStyle(0xc96e57, 1);
+    graphics.lineStyle(5, 0x8b4e45, 1);
+    graphics.beginPath();
+    graphics.moveTo(20, 91);
+    graphics.lineTo(120, 15);
+    graphics.lineTo(220, 91);
+    graphics.closePath();
+    graphics.fillPath();
+    graphics.strokePath();
+    graphics.fillStyle(0xe59a77, 1);
+    graphics.fillTriangle(31, 82, 120, 23, 120, 82);
+    graphics.fillStyle(0x8fc7e8, 1);
+    graphics.lineStyle(4, 0xffffff, 1);
+    graphics.fillRoundedRect(53, 105, 37, 39, 5);
+    graphics.strokeRoundedRect(53, 105, 37, 39, 5);
+    graphics.fillRoundedRect(150, 105, 37, 39, 5);
+    graphics.strokeRoundedRect(150, 105, 37, 39, 5);
+    graphics.lineStyle(3, 0xffffff, 0.9);
+    graphics.beginPath();
+    graphics.moveTo(71, 106);
+    graphics.lineTo(71, 143);
+    graphics.moveTo(53, 124);
+    graphics.lineTo(90, 124);
+    graphics.moveTo(168, 106);
+    graphics.lineTo(168, 143);
+    graphics.moveTo(150, 124);
+    graphics.lineTo(187, 124);
+    graphics.strokePath();
+    graphics.fillStyle(0x805038, 1);
+    graphics.lineStyle(4, 0x60402f, 1);
+    graphics.fillRoundedRect(101, 112, 38, 70, 7);
+    graphics.strokeRoundedRect(101, 112, 38, 70, 7);
+    graphics.fillStyle(0xffd56c, 1);
+    graphics.fillCircle(130, 149, 3);
+    graphics.fillStyle(0x9bd786, 1);
+    graphics.fillCircle(26, 155, 16);
+    graphics.fillCircle(214, 155, 16);
+    graphics.fillStyle(0xf6a7b3, 1);
+    graphics.fillCircle(26, 150, 5);
+    graphics.fillCircle(214, 150, 5);
+  });
+}
+
 export function createGameTextures(scene) {
   createTodoliBody(scene);
   createTodoliHead(scene);
@@ -287,4 +341,5 @@ export function createGameTextures(scene) {
   createSnail(scene);
   createRock(scene);
   createTree(scene);
+  createDestinationHouse(scene);
 }

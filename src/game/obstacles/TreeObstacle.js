@@ -5,18 +5,25 @@ const HEIGHT = 148;
 
 export class TreeObstacle extends Phaser.GameObjects.Container {
   constructor(scene, x, groundY) {
-    super(scene, x, groundY - HEIGHT / 2);
+    const treeScale = Phaser.Math.FloatBetween(0.55, 1.15);
+    const obstacleWidth = WIDTH * treeScale;
+    const obstacleHeight = HEIGHT * treeScale;
+    super(scene, x, groundY - obstacleHeight / 2);
 
     this.kind = 'tree';
-    this.obstacleWidth = WIDTH;
-    this.obstacleHeight = HEIGHT;
-    this.setSize(WIDTH, HEIGHT);
+    this.treeScale = treeScale;
+    this.obstacleWidth = obstacleWidth;
+    this.obstacleHeight = obstacleHeight;
+    this.setSize(obstacleWidth, obstacleHeight);
 
-    this.add(scene.add.image(0, 0, 'obstacle-tree').setDisplaySize(WIDTH + 28, HEIGHT + 24));
+    this.add(scene.add.image(0, 0, 'obstacle-tree').setDisplaySize(
+      (WIDTH + 28) * treeScale,
+      (HEIGHT + 24) * treeScale,
+    ));
 
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
-    this.body.setSize(WIDTH - 8, HEIGHT - 8);
+    this.body.setSize((WIDTH - 8) * treeScale, (HEIGHT - 8) * treeScale);
   }
 
   placeOnGround(groundY) {

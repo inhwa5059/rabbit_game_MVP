@@ -1,6 +1,7 @@
 export const DEFAULT_DIFFICULTY = 'normal';
 // Temporary testing override; set to null to use each difficulty's base lives.
 export const TEST_LIVES_OVERRIDE = 20;
+const GOLDEN_CARROT_FREQUENCY_MULTIPLIER = 5;
 
 export const DIFFICULTIES = Object.freeze({
   easy: Object.freeze({
@@ -65,7 +66,7 @@ export function getDifficultyConfig(difficultyName, roundNumber) {
     ),
     goldenSpacing: scaleRange(
       difficulty.goldenSpacing,
-      1 + roundsCompleted * 0.1,
+      (1 / GOLDEN_CARROT_FREQUENCY_MULTIPLIER) * (1 + roundsCompleted * 0.1),
     ),
   };
 }

@@ -20,7 +20,8 @@ import {
 const CARROT_CLEARANCE = 140;
 const SNAIL_STOMP_TOLERANCE = 4;
 const GOLDEN_DURATION_MS = 8000;
-const ROUND_DISTANCE = 4200;
+const GOLDEN_CARROT_SEARCH_DISTANCE = 800;
+const ROUND_DISTANCE = 42000;
 const ROUND_BONUS = 500;
 
 export class GameScene extends Phaser.Scene {
@@ -34,6 +35,8 @@ export class GameScene extends Phaser.Scene {
     createGameTextures(this);
     bindAudioUnlock(this);
     this.session = gameSession;
+    this.destinationMarker = null;
+    this.destinationHouse = null;
     this.isGameActive = true;
     this.isInvulnerable = false;
     this.isGolden = false;
@@ -188,6 +191,7 @@ export class GameScene extends Phaser.Scene {
     this.clearRoundEntities();
     this.destinationMarker?.destroy();
     this.destinationMarker = null;
+    this.destinationHouse = null;
     this.goldenTimer?.remove(false);
     this.goldenTimer = null;
     this.goldenExpiresAt = 0;
@@ -224,6 +228,12 @@ export class GameScene extends Phaser.Scene {
 
   createDestinationMarker() {
     const marker = this.add.container(this.roundEndX, this.groundY).setDepth(2);
+    if (this.roundNumber === ROUND_CONFIGS.length) {
+      this.destinationHouse = this.add.image(0, 0, 'destination-house');
+      this.layoutDestinationHouse(this.scale.gameSize);
+      marker.add(this.destinationHouse);
+    }
+
     const drawing = this.add.graphics();
     drawing.fillStyle(0x536783, 1);
     drawing.fillRoundedRect(-5, -170, 10, 170, 4);
@@ -268,17 +278,22 @@ export class GameScene extends Phaser.Scene {
     this.floorCollider.setSize(10000000, Math.max(1, height - groundY));
     this.floorCollider.body.updateFromGameObject();
 
-    this.title.setPosition(width / 2, height * 0.105);
-    this.title.setFontSize(Math.max(22, Math.min(38, shortSide * 0.075)));
-    this.subtitle.setPosition(width / 2, height * 0.17);
+    const isLandscape = width > height;
+    this.title.setPosition(width / 2, height * (isLandscape ? 0.045 : 0.105));
+    this.title.setFontSize(Math.max(18, Math.min(38, shortSide * (isLandscape ? 0.05 : 0.075))));
+    this.subtitle.setPosition(width / 2, height * (isLandscape ? 0.12 : 0.17));
     this.subtitle.setFontSize(Math.max(14, Math.min(20, shortSide * 0.04)));
-    this.roundText.setPosition(width / 2, height * 0.215);
+    this.roundText.setPosition(width / 2, height * (isLandscape ? 0.18 : 0.215));
     this.roundText.setFontSize(Math.max(14, Math.min(18, shortSide * 0.036)));
-    this.goldenStatusText.setPosition(width / 2, height * (width < 500 ? 0.29 : 0.235));
+    this.goldenStatusText.setPosition(width / 2, height * (
+      isLandscape ? 0.245 : width < 500 ? 0.29 : 0.235
+    ));
     this.goldenStatusText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
-    this.livesText.setPosition(width - 20, width < 500 ? height * 0.23 : height * 0.05);
+    const topHudY = height * 0.05;
+    const livesHudY = !isLandscape && width < 500 ? height * 0.23 : topHudY;
+    this.livesText.setPosition(width - 20, livesHudY);
     this.livesText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
-    this.scoreText.setPosition(20, height * 0.05);
+    this.scoreText.setPosition(20, topHudY);
     this.scoreText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
 
     this.todoli.setScale(Math.min(width * 0.3 / 150, height * 0.43 / 220));
@@ -298,6 +313,9 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.destinationMarker) {
       this.destinationMarker.setPosition(this.roundEndX, groundY);
+      if (this.roundNumber === ROUND_CONFIGS.length) {
+        this.layoutDestinationHouse(gameSize);
+      }
     }
 
     if (wasOnGround) {
@@ -383,7 +401,10 @@ export class GameScene extends Phaser.Scene {
 
     while (this.nextCarrotX < spawnLimit) {
       if (this.isCarrotPositionSafe(this.nextCarrotX)) {
-        const carrot = new Carrot(this, this.nextCarrotX, this.groundY);
+        const heightOffset = Phaser.Math.Between(0, 99) < 35
+          ? Phaser.Math.Between(215, 245)
+          : undefined;
+        const carrot = new Carrot(this, this.nextCarrotX, this.groundY, { heightOffset });
         this.carrotGroup.add(carrot);
       }
 
@@ -428,11 +449,14 @@ export class GameScene extends Phaser.Scene {
     );
 
     while (this.nextGoldenCarrotX < spawnLimit) {
-      if (this.isGoldenCarrotPositionSafe(this.nextGoldenCarrotX)) {
-        this.goldenCarrotGroup.add(new GoldenCarrot(this, this.nextGoldenCarrotX, this.groundY));
+      const spawnX = this.findGoldenCarrotPosition(this.nextGoldenCarrotX, spawnLimit);
+      const nextSpacing = Phaser.Math.Between(...this.difficulty.goldenSpacing);
+      if (spawnX !== null) {
+        this.goldenCarrotGroup.add(new GoldenCarrot(this, spawnX, this.groundY));
+        this.nextGoldenCarrotX = spawnX + nextSpacing;
+      } else {
+        this.nextGoldenCarrotX += nextSpacing;
       }
-
-      this.nextGoldenCarrotX += Phaser.Math.Between(...this.difficulty.goldenSpacing);
     }
 
     const carrots = this.goldenCarrotGroup.getChildren();
@@ -465,6 +489,21 @@ export class GameScene extends Phaser.Scene {
     ));
 
     return obstaclesAreClear && regularCarrotsAreClear && snailsAreClear;
+  }
+
+  findGoldenCarrotPosition(x, spawnLimit) {
+    const searchLimit = Math.min(
+      x + GOLDEN_CARROT_SEARCH_DISTANCE,
+      spawnLimit - 1,
+      this.roundEndX - 300,
+    );
+    for (let candidate = x; candidate <= searchLimit; candidate += 24) {
+      if (this.isGoldenCarrotPositionSafe(candidate)) {
+        return candidate;
+      }
+    }
+
+    return null;
   }
 
   collectCarrot(todoli, carrot) {
@@ -712,6 +751,13 @@ export class GameScene extends Phaser.Scene {
     graphics.fillCircle(x, y - radius * 0.18, radius * 0.76);
     graphics.fillCircle(x + radius * 0.65, y, radius * 0.52);
     graphics.fillRoundedRect(x - radius, y - radius * 0.05, radius * 2, radius * 0.65, radius * 0.3);
+  }
+
+  layoutDestinationHouse({ width, height }) {
+    const scale = Math.min(width * 0.24 / 240, height * 0.36 / 200);
+    this.destinationHouse
+      .setScale(scale)
+      .setPosition(-width * 0.18, -this.destinationHouse.displayHeight / 2);
   }
 
   drawRoundScenery(graphics, width, height, shortSide) {

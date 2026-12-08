@@ -11,8 +11,8 @@ export const gameConfig = {
   backgroundColor: '#b9e8ff',
   scale: {
     mode: Phaser.Scale.RESIZE,
-    width: 800,
-    height: 600,
+    width: 960,
+    height: 540,
   },
   physics: {
     default: 'arcade',
