@@ -5,8 +5,10 @@ import { TreeObstacle } from '../obstacles/TreeObstacle.js';
 import { Carrot } from '../items/Carrot.js';
 import { GoldenCarrot } from '../items/GoldenCarrot.js';
 import { Snail } from '../enemies/Snail.js';
+import { createGameTextures } from '../assets/createGameTextures.js';
 import { DEFAULT_DIFFICULTY, getDifficultyConfig } from '../config/difficultyConfig.js';
 import { getRoundConfig, ROUND_CONFIGS } from '../config/roundConfig.js';
+import { audioManager, bindAudioUnlock } from '../systems/AudioManager.js';
 import { gameSession } from '../systems/GameSession.js';
 import {
   CARROT_SCORE,
@@ -29,6 +31,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    createGameTextures(this);
+    bindAudioUnlock(this);
     this.session = gameSession;
     this.isGameActive = true;
     this.isInvulnerable = false;
@@ -206,6 +210,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    audioManager.play('roundComplete');
     this.scene.start('RoundCompleteScene');
   }
 
@@ -257,6 +262,7 @@ export class GameScene extends Phaser.Scene {
     this.ground.fillRect(0, groundY, width, height - groundY);
     this.ground.fillStyle(this.roundConfig.groundTopColor, 1);
     this.ground.fillRect(0, groundY, width, Math.max(5, height * 0.012));
+    this.drawGroundPattern(this.ground, width, height, groundY);
 
     this.floorCollider.setPosition(5000000, groundY + (height - groundY) / 2);
     this.floorCollider.setSize(10000000, Math.max(1, height - groundY));
@@ -336,6 +342,7 @@ export class GameScene extends Phaser.Scene {
 
     this.todoli.body.setVelocityY(-this.jumpSpeed);
     this.todoli.playJumpAnimation();
+    audioManager.play('jump');
   }
 
   updateObstacles() {
@@ -470,6 +477,7 @@ export class GameScene extends Phaser.Scene {
     const score = this.scoreManager.add(CARROT_SCORE);
     this.session.score = score;
     this.scoreText.setText(`점수: ${score}`);
+    audioManager.play('carrot');
 
     this.tweens.add({
       targets: carrot,
@@ -493,6 +501,7 @@ export class GameScene extends Phaser.Scene {
     const score = this.scoreManager.add(GOLDEN_CARROT_SCORE);
     this.session.score = score;
     this.scoreText.setText(`점수: ${score}`);
+    audioManager.play('golden');
 
     this.tweens.add({
       targets: carrot,
@@ -578,6 +587,7 @@ export class GameScene extends Phaser.Scene {
       const score = this.scoreManager.add(SNAIL_SCORE);
       this.session.score = score;
       this.scoreText.setText(`점수: ${score}`);
+      audioManager.play(isStomp ? 'stomp' : 'golden');
       this.showScorePopup(snail.x, snail.y - 28, SNAIL_SCORE);
       if (isStomp) {
         this.todoli.body.setVelocityY(-this.jumpSpeed * 0.55);
@@ -651,6 +661,7 @@ export class GameScene extends Phaser.Scene {
 
     this.lives -= 1;
     this.livesText.setText(`남은 목숨: ${this.lives}`);
+    audioManager.play('damage');
 
     if (this.lives === 0) {
       this.stopGame();
@@ -691,6 +702,7 @@ export class GameScene extends Phaser.Scene {
     this.todoli.body.setVelocity(0, 0);
     this.tweens.killTweensOf(this.todoli);
     this.todoli.setAlpha(1);
+    audioManager.play('gameOver');
     this.scene.start('GameOverScene');
   }
 
@@ -745,5 +757,44 @@ export class GameScene extends Phaser.Scene {
     graphics.fillRect(centerX + width * 0.12, groundY - height * 0.75, width * 0.2, height * 0.22);
     graphics.fillStyle(0x8a624c, 1);
     graphics.fillRect(centerX - width * 0.09, groundY - height * 0.42, width * 0.2, height * 0.42);
+  }
+
+  drawGroundPattern(graphics, width, height, groundY) {
+    if (this.roundConfig.scenery === 'park') {
+      graphics.fillStyle(0x5da86b, 0.65);
+      for (let x = 18; x < width; x += 74) {
+        graphics.fillRoundedRect(x, groundY + height * 0.08, 24, 4, 2);
+        graphics.fillRoundedRect(x + 32, groundY + height * 0.15, 15, 3, 2);
+      }
+      graphics.lineStyle(2, 0x71bd7c, 0.8);
+      for (let x = 42; x < width; x += 96) {
+        graphics.beginPath();
+        graphics.moveTo(x, groundY + 8);
+        graphics.lineTo(x - 3, groundY + 18);
+        graphics.moveTo(x + 4, groundY + 9);
+        graphics.lineTo(x + 7, groundY + 17);
+        graphics.strokePath();
+      }
+      return;
+    }
+
+    if (this.roundConfig.scenery === 'neighborhood') {
+      graphics.fillStyle(0x6e9a72, 0.5);
+      graphics.fillRect(0, groundY + height * 0.07, width, 2);
+      for (let x = 28; x < width; x += 90) {
+        graphics.fillRect(x, groundY + height * 0.025, 2, height * 0.09);
+      }
+      return;
+    }
+
+    graphics.fillStyle(0xb9c0cc, 0.8);
+    for (let x = 20; x < width; x += 88) {
+      graphics.fillRoundedRect(x, groundY + height * 0.11, 42, 5, 2);
+    }
+    graphics.lineStyle(2, 0x838b99, 0.75);
+    graphics.beginPath();
+    graphics.moveTo(0, groundY + height * 0.04);
+    graphics.lineTo(width, groundY + height * 0.04);
+    graphics.strokePath();
   }
 }

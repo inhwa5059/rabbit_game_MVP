@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DIFFICULTIES } from '../config/difficultyConfig.js';
 import { getRoundConfig } from '../config/roundConfig.js';
 import { gameSession } from '../systems/GameSession.js';
+import { bindAudioUnlock } from '../systems/AudioManager.js';
 import { createButton, drawMenuBackground } from '../ui/createButton.js';
 
 export class GameOverScene extends Phaser.Scene {
@@ -10,6 +11,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create() {
+    bindAudioUnlock(this);
     const background = drawMenuBackground(this, 0xd5e1f3, 0x9ca9bb);
     this.layoutBackground = background.layout;
     this.title = this.add.text(0, 0, '다시 도전해요!', {

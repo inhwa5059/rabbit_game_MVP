@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { bindScreenKeys, createButton, drawMenuBackground } from '../ui/createButton.js';
 import { gameSession } from '../systems/GameSession.js';
+import { audioManager, bindAudioUnlock } from '../systems/AudioManager.js';
 
 export class EndingScene extends Phaser.Scene {
   constructor() {
@@ -8,6 +9,7 @@ export class EndingScene extends Phaser.Scene {
   }
 
   create() {
+    bindAudioUnlock(this);
     const background = drawMenuBackground(this, 0xf6e8ae, 0x9bdc9a);
     this.layoutBackground = background.layout;
     this.title = this.add.text(0, 0, '토돌이의 모험 완료!', {
@@ -31,6 +33,7 @@ export class EndingScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
     });
+    audioManager.play('ending');
     this.layout(this.scale.gameSize);
   }
 

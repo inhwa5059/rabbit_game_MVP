@@ -12,21 +12,7 @@ export class TreeObstacle extends Phaser.GameObjects.Container {
     this.obstacleHeight = HEIGHT;
     this.setSize(WIDTH, HEIGHT);
 
-    const drawing = scene.add.graphics();
-    drawing.fillStyle(0x9b6845, 1);
-    drawing.lineStyle(3, 0x714b38, 1);
-    drawing.fillRoundedRect(-12, -20, 24, 88, 8);
-    drawing.strokeRoundedRect(-12, -20, 24, 88, 8);
-
-    drawing.fillStyle(0x52a56b, 1);
-    drawing.lineStyle(3, 0x397d52, 1);
-    drawing.fillCircle(0, -54, 29);
-    drawing.strokeCircle(0, -54, 29);
-    drawing.fillCircle(-22, -34, 24);
-    drawing.strokeCircle(-22, -34, 24);
-    drawing.fillCircle(22, -34, 24);
-    drawing.strokeCircle(22, -34, 24);
-    this.add(drawing);
+    this.add(scene.add.image(0, 0, 'obstacle-tree').setDisplaySize(WIDTH + 28, HEIGHT + 24));
 
     scene.add.existing(this);
     scene.physics.add.existing(this, true);

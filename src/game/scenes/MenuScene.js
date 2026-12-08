@@ -6,6 +6,7 @@ import {
   TEST_LIVES_OVERRIDE,
 } from '../config/difficultyConfig.js';
 import { gameSession } from '../systems/GameSession.js';
+import { bindAudioUnlock } from '../systems/AudioManager.js';
 import { bindScreenKeys, createButton, drawMenuBackground } from '../ui/createButton.js';
 
 const DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];
@@ -30,6 +31,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    bindAudioUnlock(this);
     const background = drawMenuBackground(this);
     this.layoutBackground = background.layout;
     this.selectedDifficulty = gameSession.difficultyName || DEFAULT_DIFFICULTY;

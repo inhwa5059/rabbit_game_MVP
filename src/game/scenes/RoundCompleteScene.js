@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { getRoundConfig, ROUND_CONFIGS } from '../config/roundConfig.js';
 import { gameSession } from '../systems/GameSession.js';
+import { bindAudioUnlock } from '../systems/AudioManager.js';
 import { bindScreenKeys, createButton, drawMenuBackground } from '../ui/createButton.js';
 
 export class RoundCompleteScene extends Phaser.Scene {
@@ -9,6 +10,7 @@ export class RoundCompleteScene extends Phaser.Scene {
   }
 
   create() {
+    bindAudioUnlock(this);
     const background = drawMenuBackground(this);
     this.layoutBackground = background.layout;
     this.title = this.add.text(0, 0, '라운드 도착!', {
