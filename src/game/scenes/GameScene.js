@@ -23,6 +23,8 @@ const GOLDEN_DURATION_MS = 8000;
 const GOLDEN_CARROT_SEARCH_DISTANCE = 800;
 const ROUND_DISTANCE = 21000;
 const ROUND_BONUS = 500;
+const JUMP_BUFFER_DURATION_MS = 150;
+const COYOTE_TIME_MS = 100;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -40,6 +42,9 @@ export class GameScene extends Phaser.Scene {
     this.isGameActive = true;
     this.isInvulnerable = false;
     this.isGolden = false;
+    this.jumpBufferExpiresAt = 0;
+    this.lastGroundedAt = this.time.now;
+    this.hasJumpedSinceGrounded = false;
     this.goldenTimer = null;
     this.goldenExpiresAt = 0;
     this.difficultyName = this.session.difficultyName || DEFAULT_DIFFICULTY;
@@ -342,6 +347,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    this.consumeBufferedJump(time);
     this.updateObstacles();
     this.updateCarrots();
     this.updateSnails();
@@ -379,10 +385,38 @@ export class GameScene extends Phaser.Scene {
   }
 
   jump() {
-    if (!this.isGameActive || !this.todoli.body.onFloor()) {
+    if (!this.isGameActive) {
       return;
     }
 
+    this.jumpBufferExpiresAt = this.time.now + JUMP_BUFFER_DURATION_MS;
+    this.consumeBufferedJump(this.time.now);
+  }
+
+  consumeBufferedJump(time) {
+    const body = this.todoli.body;
+    const grounded = body.onFloor() || body.blocked.down;
+
+    if (grounded && body.velocity.y >= 0) {
+      this.lastGroundedAt = time;
+      this.hasJumpedSinceGrounded = false;
+    }
+
+    if (!this.jumpBufferExpiresAt) {
+      return;
+    }
+    if (time > this.jumpBufferExpiresAt) {
+      this.jumpBufferExpiresAt = 0;
+      return;
+    }
+
+    const withinCoyoteTime = !grounded && time - this.lastGroundedAt <= COYOTE_TIME_MS;
+    if (this.hasJumpedSinceGrounded || (!grounded && !withinCoyoteTime)) {
+      return;
+    }
+
+    this.jumpBufferExpiresAt = 0;
+    this.hasJumpedSinceGrounded = true;
     this.todoli.body.setVelocityY(-this.jumpSpeed);
     this.todoli.playJumpAnimation();
     audioManager.play('jump');

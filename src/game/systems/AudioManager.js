@@ -1,4 +1,15 @@
+const createMelody = (frequencies) => frequencies.map((frequency, index) => ({
+  frequency,
+  duration: 0.25,
+  delay: index * 0.31,
+  type: index === frequencies.length - 1 ? 'triangle' : 'sine',
+}));
+
 const SOUND_CUES = Object.freeze({
+  startMelody: createMelody([
+    523, 659, 784, 659, 587, 698, 880, 698,
+    523, 659, 784, 988, 880, 784, 659, 523,
+  ]),
   jump: [{ frequency: 480, endFrequency: 690, duration: 0.11, type: 'triangle' }],
   carrot: [{ frequency: 720, endFrequency: 930, duration: 0.09, type: 'sine' }],
   golden: [
@@ -14,12 +25,10 @@ const SOUND_CUES = Object.freeze({
     { frequency: 790, duration: 0.22, delay: 0.22, type: 'sine' },
   ],
   gameOver: [{ frequency: 260, endFrequency: 130, duration: 0.35, type: 'triangle' }],
-  ending: [
-    { frequency: 523, duration: 0.15, delay: 0, type: 'sine' },
-    { frequency: 659, duration: 0.15, delay: 0.13, type: 'sine' },
-    { frequency: 784, duration: 0.15, delay: 0.26, type: 'sine' },
-    { frequency: 1046, duration: 0.3, delay: 0.39, type: 'triangle' },
-  ],
+  ending: createMelody([
+    392, 494, 587, 659, 587, 494, 523, 659,
+    784, 659, 587, 523, 587, 659, 784, 1046,
+  ]),
 });
 
 export class AudioManager {
@@ -29,22 +38,34 @@ export class AudioManager {
 
   unlock() {
     if (typeof window === 'undefined') {
-      return;
+      return Promise.resolve(false);
     }
 
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) {
-      return;
+      return Promise.resolve(false);
     }
 
     if (!this.context) {
       this.context = new AudioContextClass();
     }
-    if (this.context.state === 'suspended') {
-      this.context.resume().catch((error) => {
+    if (this.context.state !== 'running') {
+      return this.context.resume().then(() => this.context.state === 'running').catch((error) => {
         console.warn('Game audio could not be activated.', error);
+        return false;
       });
     }
+
+    return Promise.resolve(true);
+  }
+
+  playAfterUnlock(cueName) {
+    return this.unlock().then((unlocked) => {
+      if (unlocked) {
+        this.play(cueName);
+      }
+      return unlocked;
+    });
   }
 
   play(cueName) {

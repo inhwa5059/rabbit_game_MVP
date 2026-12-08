@@ -3,26 +3,20 @@ import {
   DEFAULT_DIFFICULTY,
   DIFFICULTIES,
   getStartingLives,
-  TEST_LIVES_OVERRIDE,
 } from '../config/difficultyConfig.js';
 import { gameSession } from '../systems/GameSession.js';
-import { bindAudioUnlock } from '../systems/AudioManager.js';
+import { audioManager, bindAudioUnlock } from '../systems/AudioManager.js';
 import { bindScreenKeys, createButton, drawMenuBackground } from '../ui/createButton.js';
 
 const DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];
 
 function getLivesNotice(difficultyName) {
-  const lives = getStartingLives(difficultyName);
-  return TEST_LIVES_OVERRIDE === null
-    ? `기본 목숨: ${lives}`
-    : `테스트 설정: 모든 난이도 ${lives}목숨`;
+  return `난이도별 목숨: ${getStartingLives(difficultyName)}`;
 }
 
 function getDifficultyLabel(difficultyName) {
   const difficulty = DIFFICULTIES[difficultyName];
-  return TEST_LIVES_OVERRIDE === null
-    ? `${difficulty.label} · ${getStartingLives(difficultyName)}목숨`
-    : `${difficulty.label} · 테스트 ${getStartingLives(difficultyName)}목숨 (기본 ${difficulty.lives})`;
+  return `${difficulty.label} · ${getStartingLives(difficultyName)}목숨`;
 }
 
 export class MenuScene extends Phaser.Scene {
@@ -35,6 +29,7 @@ export class MenuScene extends Phaser.Scene {
     const background = drawMenuBackground(this);
     this.layoutBackground = background.layout;
     this.selectedDifficulty = gameSession.difficultyName || DEFAULT_DIFFICULTY;
+    this.isStartingGame = false;
     this.title = this.add.text(0, 0, '토돌이의 점프 모험', {
       fontFamily: 'sans-serif',
       fontSize: '38px',
@@ -49,7 +44,7 @@ export class MenuScene extends Phaser.Scene {
       color: '#536783',
       align: 'center',
     }).setOrigin(0.5).setScrollFactor(0);
-    this.testLivesNotice = this.add.text(0, 0, getLivesNotice(this.selectedDifficulty), {
+    this.livesNotice = this.add.text(0, 0, getLivesNotice(this.selectedDifficulty), {
       fontFamily: 'sans-serif',
       fontSize: '16px',
       color: '#805f20',
@@ -104,11 +99,17 @@ export class MenuScene extends Phaser.Scene {
     for (const [name, button] of this.difficultyButtons) {
       button.setSelected(name === difficultyName);
     }
-    this.testLivesNotice.setText(getLivesNotice(difficultyName));
+    this.livesNotice.setText(getLivesNotice(difficultyName));
   }
 
   startGame() {
+    if (this.isStartingGame) {
+      return;
+    }
+
+    this.isStartingGame = true;
     gameSession.startNewRun(this.selectedDifficulty);
+    audioManager.playAfterUnlock('startMelody');
     this.scene.start('GameScene');
   }
 
@@ -123,8 +124,8 @@ export class MenuScene extends Phaser.Scene {
     this.title.setFontSize(Math.max(24, Math.min(40, shortSide * 0.085)));
     this.instruction.setPosition(width / 2, height * 0.245);
     this.instruction.setFontSize(Math.max(14, Math.min(20, shortSide * 0.04)));
-    this.testLivesNotice.setPosition(width / 2, height * 0.31);
-    this.testLivesNotice.setFontSize(Math.max(13, Math.min(18, shortSide * 0.036)));
+    this.livesNotice.setPosition(width / 2, height * 0.31);
+    this.livesNotice.setFontSize(Math.max(13, Math.min(18, shortSide * 0.036)));
 
     for (const button of this.difficultyButtons.values()) {
       const y = height * (0.405 + button.order * 0.105);

@@ -1,11 +1,9 @@
 export const DEFAULT_DIFFICULTY = 'normal';
-// Temporary testing override; set to null to use each difficulty's base lives.
-export const TEST_LIVES_OVERRIDE = 20;
 export const DIFFICULTIES = Object.freeze({
   easy: Object.freeze({
     label: '쉬움',
     runSpeed: 270,
-    lives: 5,
+    lives: 10,
     obstacleSpacing: Object.freeze([820, 1120]),
     carrotSpacing: Object.freeze([380, 570]),
     snailSpacing: Object.freeze([1800, 2300]),
@@ -14,7 +12,7 @@ export const DIFFICULTIES = Object.freeze({
   normal: Object.freeze({
     label: '보통',
     runSpeed: 320,
-    lives: 3,
+    lives: 8,
     obstacleSpacing: Object.freeze([650, 900]),
     carrotSpacing: Object.freeze([500, 760]),
     snailSpacing: Object.freeze([1500, 1900]),
@@ -23,7 +21,7 @@ export const DIFFICULTIES = Object.freeze({
   hard: Object.freeze({
     label: '어려움',
     runSpeed: 370,
-    lives: 2,
+    lives: 6,
     obstacleSpacing: Object.freeze([500, 700]),
     carrotSpacing: Object.freeze([680, 960]),
     snailSpacing: Object.freeze([1200, 1600]),
@@ -47,7 +45,6 @@ export function getDifficultyConfig(difficultyName, roundNumber) {
 
   return {
     ...difficulty,
-    lives: TEST_LIVES_OVERRIDE ?? difficulty.lives,
     roundNumber,
     runSpeed: Math.round(difficulty.runSpeed * (1 + roundsCompleted * 0.06)),
     obstacleSpacing: scaleRange(
@@ -74,5 +71,5 @@ export function getStartingLives(difficultyName) {
   if (!difficulty) {
     throw new RangeError(`Unknown difficulty: ${difficultyName}`);
   }
-  return TEST_LIVES_OVERRIDE ?? difficulty.lives;
+  return difficulty.lives;
 }
