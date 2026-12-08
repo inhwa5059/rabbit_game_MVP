@@ -5,6 +5,8 @@ import { TreeObstacle } from '../obstacles/TreeObstacle.js';
 import { Carrot } from '../items/Carrot.js';
 import { GoldenCarrot } from '../items/GoldenCarrot.js';
 import { Snail } from '../enemies/Snail.js';
+import { DEFAULT_DIFFICULTY, getDifficultyConfig } from '../config/difficultyConfig.js';
+import { getRoundConfig, ROUND_CONFIGS } from '../config/roundConfig.js';
 import {
   CARROT_SCORE,
   GOLDEN_CARROT_SCORE,
@@ -12,10 +14,11 @@ import {
   ScoreManager,
 } from '../systems/ScoreManager.js';
 
-const STARTING_LIVES = 3;
 const CARROT_CLEARANCE = 140;
 const SNAIL_STOMP_TOLERANCE = 4;
 const GOLDEN_DURATION_MS = 8000;
+const ROUND_DISTANCE = 4200;
+const ROUND_BONUS = 500;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -30,7 +33,11 @@ export class GameScene extends Phaser.Scene {
     this.isGolden = false;
     this.goldenTimer = null;
     this.goldenExpiresAt = 0;
-    this.lives = STARTING_LIVES;
+    this.difficultyName = DEFAULT_DIFFICULTY;
+    this.roundNumber = 1;
+    this.roundConfig = getRoundConfig(this.roundNumber);
+    this.difficulty = getDifficultyConfig(this.difficultyName, this.roundNumber);
+    this.lives = this.difficulty.lives;
     this.scoreManager = new ScoreManager();
     this.snailStompStates = new WeakMap();
 
@@ -47,6 +54,23 @@ export class GameScene extends Phaser.Scene {
       fontSize: '18px',
       color: '#536783',
     }).setOrigin(0.5).setScrollFactor(0);
+    this.roundText = this.add.text(0, 0, '', {
+      fontFamily: 'sans-serif',
+      fontSize: '16px',
+      color: '#30415f',
+      fontStyle: 'bold',
+      stroke: '#ffffff',
+      strokeThickness: 4,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(10);
+    this.roundNotice = this.add.text(0, 0, '', {
+      fontFamily: 'sans-serif',
+      fontSize: '30px',
+      color: '#30415f',
+      fontStyle: 'bold',
+      backgroundColor: '#ffffffdd',
+      padding: { x: 18, y: 12 },
+      align: 'center',
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(20).setVisible(false);
     this.todoli = new Todoli(this, 0, 0);
     this.physics.add.existing(this.todoli);
     this.todoli.body
@@ -130,16 +154,136 @@ export class GameScene extends Phaser.Scene {
     this.nextCarrotX = this.todoli.x + Math.max(gameSize.width * 0.52, 360);
     this.nextSnailX = this.todoli.x + Math.max(gameSize.width * 1.15, 900);
     this.nextGoldenCarrotX = this.todoli.x + Math.max(gameSize.width * 1.3, 1200);
+    this.beginRound(1);
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.jump, this);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.transitionTimer?.remove(false);
+      this.goldenTimer?.remove(false);
+      this.invulnerabilityTimer?.remove(false);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
       this.input.off(Phaser.Input.Events.POINTER_DOWN, this.jump, this);
       this.jumpKey.off('down', this.jump, this);
       this.upKey.off('down', this.jump, this);
     });
+  }
+
+  beginRound(roundNumber) {
+    this.roundNumber = roundNumber;
+    this.roundConfig = getRoundConfig(roundNumber);
+    this.difficulty = getDifficultyConfig(this.difficultyName, roundNumber);
+    this.runSpeed = this.difficulty.runSpeed;
+
+    if (roundNumber > 1) {
+      this.clearRoundEntities();
+      this.goldenTimer?.remove(false);
+      this.goldenTimer = null;
+      this.goldenExpiresAt = 0;
+      this.isGolden = false;
+      this.todoli.setGoldenState(false);
+      this.goldenStatusText.setVisible(false);
+      this.invulnerabilityTimer?.remove(false);
+      this.invulnerabilityTimer = null;
+      this.isInvulnerable = false;
+      this.tweens.killTweensOf(this.todoli);
+      this.todoli.setAlpha(1);
+      this.physics.world.resume();
+      this.todoli.body.reset(this.todoli.x, this.groundY);
+    }
+
+    this.isGameActive = true;
+    this.lives = this.difficulty.lives;
+    this.livesText.setText(`남은 목숨: ${this.lives}`);
+    this.roundText.setText(
+      `${roundNumber}/${ROUND_CONFIGS.length} ${this.roundConfig.name} · ${this.difficulty.label}`,
+    );
+    this.roundNotice.setVisible(false);
+    this.roundStartX = this.todoli.x;
+    this.roundEndX = this.roundStartX + ROUND_DISTANCE;
+    this.todoli.body.setVelocity(this.runSpeed, 0);
+    this.layout(this.scale.gameSize);
+
+    this.nextObstacleX = this.todoli.x + Math.max(this.scale.width * 0.72, 420);
+    this.nextCarrotX = this.todoli.x + Math.max(this.scale.width * 0.52, 360);
+    this.nextSnailX = this.todoli.x + Math.max(this.scale.width * 1.15, 900);
+    this.nextGoldenCarrotX = this.todoli.x + Math.max(this.scale.width * 1.3, 1200);
+    this.destinationMarker?.destroy();
+    this.createDestinationMarker();
+  }
+
+  completeRound() {
+    if (!this.isGameActive) {
+      return;
+    }
+
+    this.isGameActive = false;
+    this.todoli.body.setVelocity(0, 0);
+    this.physics.world.pause();
+    this.clearRoundEntities();
+    this.destinationMarker?.destroy();
+    this.destinationMarker = null;
+    this.goldenTimer?.remove(false);
+    this.goldenTimer = null;
+    this.goldenExpiresAt = 0;
+    this.isGolden = false;
+    this.todoli.setGoldenState(false);
+    this.goldenStatusText.setVisible(false);
+    this.invulnerabilityTimer?.remove(false);
+    this.invulnerabilityTimer = null;
+    this.isInvulnerable = false;
+    this.tweens.killTweensOf(this.todoli);
+    this.todoli.setAlpha(1);
+
+    const score = this.scoreManager.add(ROUND_BONUS);
+    this.scoreText.setText(`점수: ${score}`);
+    this.showScorePopup(this.todoli.x, this.todoli.y - 245, ROUND_BONUS);
+
+    if (this.roundNumber === ROUND_CONFIGS.length) {
+      this.roundNotice
+        .setText(`모든 라운드 완료!\n최종 점수: ${score}`)
+        .setVisible(true);
+      return;
+    }
+
+    const nextRound = this.roundNumber + 1;
+    this.roundNotice
+      .setText(`${this.roundConfig.name} 도착!\n+${ROUND_BONUS}점 · 다음 라운드`)
+      .setVisible(true);
+    this.transitionTimer = this.time.delayedCall(1500, () => {
+      this.transitionTimer = null;
+      this.beginRound(nextRound);
+    });
+  }
+
+  clearRoundEntities() {
+    this.obstacleGroup.clear(true, true);
+    this.snailGroup.clear(true, true);
+    this.carrotGroup.clear(true, true);
+    this.goldenCarrotGroup.clear(true, true);
+    this.snailStompStates = new WeakMap();
+  }
+
+  createDestinationMarker() {
+    const marker = this.add.container(this.roundEndX, this.groundY).setDepth(2);
+    const drawing = this.add.graphics();
+    drawing.fillStyle(0x536783, 1);
+    drawing.fillRoundedRect(-5, -170, 10, 170, 4);
+    drawing.fillStyle(0xffdf70, 1);
+    drawing.fillTriangle(0, -166, 68, -145, 0, -123);
+    drawing.lineStyle(3, 0xffffff, 1);
+    drawing.strokeTriangle(0, -166, 68, -145, 0, -123);
+    marker.add(drawing);
+    marker.add(this.add.text(0, -194, '도착', {
+      fontFamily: 'sans-serif',
+      fontSize: '18px',
+      color: '#30415f',
+      fontStyle: 'bold',
+      stroke: '#ffffff',
+      strokeThickness: 4,
+    }).setOrigin(0.5));
+    this.destinationMarker = marker;
   }
 
   layout(gameSize) {
@@ -150,15 +294,16 @@ export class GameScene extends Phaser.Scene {
     this.groundY = groundY;
 
     this.background.clear();
-    this.background.fillStyle(0xb9e8ff, 1);
+    this.background.fillStyle(this.roundConfig.skyColor, 1);
     this.background.fillRect(0, 0, width, height);
     this.drawCloud(this.background, width * 0.2, height * 0.24, shortSide * 0.075);
     this.drawCloud(this.background, width * 0.78, height * 0.32, shortSide * 0.055);
+    this.drawRoundScenery(this.background, width, height, shortSide);
 
     this.ground.clear();
-    this.ground.fillStyle(0x9bdc9a, 1);
+    this.ground.fillStyle(this.roundConfig.groundColor, 1);
     this.ground.fillRect(0, groundY, width, height - groundY);
-    this.ground.fillStyle(0x78c982, 1);
+    this.ground.fillStyle(this.roundConfig.groundTopColor, 1);
     this.ground.fillRect(0, groundY, width, Math.max(5, height * 0.012));
 
     this.floorCollider.setPosition(5000000, groundY + (height - groundY) / 2);
@@ -169,6 +314,10 @@ export class GameScene extends Phaser.Scene {
     this.title.setFontSize(Math.max(22, Math.min(38, shortSide * 0.075)));
     this.subtitle.setPosition(width / 2, height * 0.17);
     this.subtitle.setFontSize(Math.max(14, Math.min(20, shortSide * 0.04)));
+    this.roundText.setPosition(width / 2, height * 0.215);
+    this.roundText.setFontSize(Math.max(14, Math.min(18, shortSide * 0.036)));
+    this.roundNotice.setPosition(width / 2, height * 0.48);
+    this.roundNotice.setFontSize(Math.max(20, Math.min(34, shortSide * 0.065)));
     this.goldenStatusText.setPosition(width / 2, height * (width < 500 ? 0.29 : 0.235));
     this.goldenStatusText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
     this.livesText.setPosition(width - 20, width < 500 ? height * 0.23 : height * 0.05);
@@ -191,6 +340,9 @@ export class GameScene extends Phaser.Scene {
     for (const snail of this.snailGroup.getChildren()) {
       snail.placeOnGround(groundY);
     }
+    if (this.destinationMarker) {
+      this.destinationMarker.setPosition(this.roundEndX, groundY);
+    }
 
     if (wasOnGround) {
       this.todoli.setY(groundY);
@@ -208,6 +360,11 @@ export class GameScene extends Phaser.Scene {
     this.updateCarrots();
     this.updateSnails();
     this.updateGoldenCarrots();
+
+    if (this.todoli.x >= this.roundEndX) {
+      this.completeRound();
+      return;
+    }
 
     if (this.isGolden) {
       const remaining = Math.max(0, Math.ceil((this.goldenExpiresAt - this.time.now) / 1000));
@@ -233,11 +390,14 @@ export class GameScene extends Phaser.Scene {
 
   updateObstacles() {
     const cameraLeft = this.cameras.main.scrollX;
-    const spawnLimit = cameraLeft + this.cameras.main.width + 300;
+    const spawnLimit = Math.min(
+      cameraLeft + this.cameras.main.width + 300,
+      this.roundEndX - 500,
+    );
 
     while (this.nextObstacleX < spawnLimit) {
       this.spawnObstacle(this.nextObstacleX);
-      this.nextObstacleX += Phaser.Math.Between(650, 900);
+      this.nextObstacleX += Phaser.Math.Between(...this.difficulty.obstacleSpacing);
     }
 
     const obstacles = this.obstacleGroup.getChildren();
@@ -250,14 +410,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   spawnObstacle(x) {
-    const Obstacle = Phaser.Math.Between(0, 1) === 0 ? RockObstacle : TreeObstacle;
+    const Obstacle = Phaser.Math.Between(0, 99) < this.roundConfig.treeChance
+      ? TreeObstacle
+      : RockObstacle;
     const obstacle = new Obstacle(this, x, this.groundY);
     this.obstacleGroup.add(obstacle);
   }
 
   updateCarrots() {
     const cameraLeft = this.cameras.main.scrollX;
-    const spawnLimit = cameraLeft + this.cameras.main.width + 300;
+    const spawnLimit = Math.min(
+      cameraLeft + this.cameras.main.width + 300,
+      this.roundEndX - 300,
+    );
 
     while (this.nextCarrotX < spawnLimit) {
       if (this.isCarrotPositionSafe(this.nextCarrotX)) {
@@ -265,7 +430,7 @@ export class GameScene extends Phaser.Scene {
         this.carrotGroup.add(carrot);
       }
 
-      this.nextCarrotX += Phaser.Math.Between(500, 760);
+      this.nextCarrotX += Phaser.Math.Between(...this.difficulty.carrotSpacing);
     }
 
     const carrots = this.carrotGroup.getChildren();
@@ -279,11 +444,14 @@ export class GameScene extends Phaser.Scene {
 
   updateSnails() {
     const cameraLeft = this.cameras.main.scrollX;
-    const spawnLimit = cameraLeft + this.cameras.main.width + 450;
+    const spawnLimit = Math.min(
+      cameraLeft + this.cameras.main.width + 450,
+      this.roundEndX - 350,
+    );
 
     while (this.nextSnailX < spawnLimit) {
       this.snailGroup.add(new Snail(this, this.nextSnailX, this.groundY));
-      this.nextSnailX += Phaser.Math.Between(1500, 1900);
+      this.nextSnailX += Phaser.Math.Between(...this.difficulty.snailSpacing);
     }
 
     const snails = this.snailGroup.getChildren();
@@ -297,14 +465,17 @@ export class GameScene extends Phaser.Scene {
 
   updateGoldenCarrots() {
     const cameraLeft = this.cameras.main.scrollX;
-    const spawnLimit = cameraLeft + this.cameras.main.width + 80;
+    const spawnLimit = Math.min(
+      cameraLeft + this.cameras.main.width + 80,
+      this.roundEndX - 300,
+    );
 
     while (this.nextGoldenCarrotX < spawnLimit) {
       if (this.isGoldenCarrotPositionSafe(this.nextGoldenCarrotX)) {
         this.goldenCarrotGroup.add(new GoldenCarrot(this, this.nextGoldenCarrotX, this.groundY));
       }
 
-      this.nextGoldenCarrotX += Phaser.Math.Between(2500, 3400);
+      this.nextGoldenCarrotX += Phaser.Math.Between(...this.difficulty.goldenSpacing);
     }
 
     const carrots = this.goldenCarrotGroup.getChildren();
@@ -543,8 +714,9 @@ export class GameScene extends Phaser.Scene {
       repeat: 4,
       onComplete: () => this.todoli.setAlpha(1),
     });
-    this.time.delayedCall(1000, () => {
+    this.invulnerabilityTimer = this.time.delayedCall(1000, () => {
       this.isInvulnerable = false;
+      this.invulnerabilityTimer = null;
       this.tweens.killTweensOf(this.todoli);
       this.todoli.setAlpha(1);
     });
@@ -570,5 +742,50 @@ export class GameScene extends Phaser.Scene {
     graphics.fillCircle(x, y - radius * 0.18, radius * 0.76);
     graphics.fillCircle(x + radius * 0.65, y, radius * 0.52);
     graphics.fillRoundedRect(x - radius, y - radius * 0.05, radius * 2, radius * 0.65, radius * 0.3);
+  }
+
+  drawRoundScenery(graphics, width, height, shortSide) {
+    const groundY = height * 0.79;
+    if (this.roundConfig.scenery === 'park') {
+      graphics.fillStyle(0x83c981, 1);
+      graphics.fillCircle(width * 0.12, groundY * 0.93, shortSide * 0.055);
+      graphics.fillCircle(width * 0.87, groundY * 0.91, shortSide * 0.07);
+      graphics.fillStyle(0x9b6845, 1);
+      graphics.fillRoundedRect(width * 0.115, groundY * 0.91, shortSide * 0.018, groundY * 0.1, 5);
+      graphics.fillRoundedRect(width * 0.865, groundY * 0.9, shortSide * 0.02, groundY * 0.11, 5);
+    } else if (this.roundConfig.scenery === 'neighborhood') {
+      this.drawHouse(graphics, width * 0.13, groundY, shortSide * 0.24, 0xf3d7ae, 0xc87b62);
+      this.drawHouse(graphics, width * 0.78, groundY, shortSide * 0.2, 0xe7d8c6, 0x7787a7);
+    } else {
+      graphics.fillStyle(0x777e91, 1);
+      graphics.fillRect(0, height * 0.2, width * 0.2, groundY - height * 0.2);
+      graphics.fillRect(width * 0.8, height * 0.13, width * 0.2, groundY - height * 0.13);
+      graphics.fillStyle(0xf1d78c, 0.75);
+      for (let row = 0; row < 3; row++) {
+        graphics.fillRect(width * 0.035, height * (0.28 + row * 0.14), width * 0.045, height * 0.055);
+        graphics.fillRect(width * 0.89, height * (0.23 + row * 0.14), width * 0.05, height * 0.055);
+      }
+    }
+  }
+
+  drawHouse(graphics, centerX, groundY, size, wallColor, roofColor) {
+    const width = size * 0.85;
+    const height = size * 0.7;
+    graphics.fillStyle(wallColor, 1);
+    graphics.fillRect(centerX - width / 2, groundY - height, width, height);
+    graphics.fillStyle(roofColor, 1);
+    graphics.fillTriangle(
+      centerX - width * 0.62,
+      groundY - height,
+      centerX,
+      groundY - height - size * 0.42,
+      centerX + width * 0.62,
+      groundY - height,
+    );
+    graphics.fillStyle(0x8db8d8, 1);
+    graphics.fillRect(centerX - width * 0.32, groundY - height * 0.75, width * 0.2, height * 0.22);
+    graphics.fillRect(centerX + width * 0.12, groundY - height * 0.75, width * 0.2, height * 0.22);
+    graphics.fillStyle(0x8a624c, 1);
+    graphics.fillRect(centerX - width * 0.09, groundY - height * 0.42, width * 0.2, height * 0.42);
   }
 }
