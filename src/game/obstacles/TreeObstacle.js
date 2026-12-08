@@ -5,32 +5,25 @@ const HEIGHT = 148;
 
 export class TreeObstacle extends Phaser.GameObjects.Container {
   constructor(scene, x, groundY) {
-    super(scene, x, groundY - HEIGHT / 2);
+    const treeScale = Phaser.Math.FloatBetween(0.55, 1.15);
+    const obstacleWidth = WIDTH * treeScale;
+    const obstacleHeight = HEIGHT * treeScale;
+    super(scene, x, groundY - obstacleHeight / 2);
 
     this.kind = 'tree';
-    this.obstacleWidth = WIDTH;
-    this.obstacleHeight = HEIGHT;
-    this.setSize(WIDTH, HEIGHT);
+    this.treeScale = treeScale;
+    this.obstacleWidth = obstacleWidth;
+    this.obstacleHeight = obstacleHeight;
+    this.setSize(obstacleWidth, obstacleHeight);
 
-    const drawing = scene.add.graphics();
-    drawing.fillStyle(0x9b6845, 1);
-    drawing.lineStyle(3, 0x714b38, 1);
-    drawing.fillRoundedRect(-12, -20, 24, 88, 8);
-    drawing.strokeRoundedRect(-12, -20, 24, 88, 8);
-
-    drawing.fillStyle(0x52a56b, 1);
-    drawing.lineStyle(3, 0x397d52, 1);
-    drawing.fillCircle(0, -54, 29);
-    drawing.strokeCircle(0, -54, 29);
-    drawing.fillCircle(-22, -34, 24);
-    drawing.strokeCircle(-22, -34, 24);
-    drawing.fillCircle(22, -34, 24);
-    drawing.strokeCircle(22, -34, 24);
-    this.add(drawing);
+    this.add(scene.add.image(0, 0, 'obstacle-tree').setDisplaySize(
+      (WIDTH + 28) * treeScale,
+      (HEIGHT + 24) * treeScale,
+    ));
 
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
-    this.body.setSize(WIDTH - 8, HEIGHT - 8);
+    this.body.setSize((WIDTH - 8) * treeScale, (HEIGHT - 8) * treeScale);
   }
 
   placeOnGround(groundY) {
