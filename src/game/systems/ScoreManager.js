@@ -3,8 +3,8 @@ export const GOLDEN_CARROT_SCORE = 500;
 export const SNAIL_SCORE = 200;
 
 export class ScoreManager {
-  constructor() {
-    this.score = 0;
+  constructor(initialScore = 0) {
+    this.score = initialScore;
   }
 
   add(points) {

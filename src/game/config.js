@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
+import { MenuScene } from './scenes/MenuScene.js';
 import { GameScene } from './scenes/GameScene.js';
+import { GameOverScene } from './scenes/GameOverScene.js';
+import { RoundCompleteScene } from './scenes/RoundCompleteScene.js';
+import { EndingScene } from './scenes/EndingScene.js';
 
 export const gameConfig = {
   type: Phaser.AUTO,
@@ -17,5 +21,5 @@ export const gameConfig = {
       debug: false,
     },
   },
-  scene: [GameScene],
+  scene: [MenuScene, GameScene, GameOverScene, RoundCompleteScene, EndingScene],
 };

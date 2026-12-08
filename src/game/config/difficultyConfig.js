@@ -1,4 +1,6 @@
 export const DEFAULT_DIFFICULTY = 'normal';
+// Temporary testing override; set to null to use each difficulty's base lives.
+export const TEST_LIVES_OVERRIDE = 20;
 
 export const DIFFICULTIES = Object.freeze({
   easy: Object.freeze({
@@ -46,6 +48,7 @@ export function getDifficultyConfig(difficultyName, roundNumber) {
 
   return {
     ...difficulty,
+    lives: TEST_LIVES_OVERRIDE ?? difficulty.lives,
     roundNumber,
     runSpeed: Math.round(difficulty.runSpeed * (1 + roundsCompleted * 0.06)),
     obstacleSpacing: scaleRange(
@@ -65,4 +68,12 @@ export function getDifficultyConfig(difficultyName, roundNumber) {
       1 + roundsCompleted * 0.1,
     ),
   };
+}
+
+export function getStartingLives(difficultyName) {
+  const difficulty = DIFFICULTIES[difficultyName];
+  if (!difficulty) {
+    throw new RangeError(`Unknown difficulty: ${difficultyName}`);
+  }
+  return TEST_LIVES_OVERRIDE ?? difficulty.lives;
 }

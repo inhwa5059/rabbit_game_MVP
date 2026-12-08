@@ -7,6 +7,7 @@ import { GoldenCarrot } from '../items/GoldenCarrot.js';
 import { Snail } from '../enemies/Snail.js';
 import { DEFAULT_DIFFICULTY, getDifficultyConfig } from '../config/difficultyConfig.js';
 import { getRoundConfig, ROUND_CONFIGS } from '../config/roundConfig.js';
+import { gameSession } from '../systems/GameSession.js';
 import {
   CARROT_SCORE,
   GOLDEN_CARROT_SCORE,
@@ -28,17 +29,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    this.session = gameSession;
     this.isGameActive = true;
     this.isInvulnerable = false;
     this.isGolden = false;
     this.goldenTimer = null;
     this.goldenExpiresAt = 0;
-    this.difficultyName = DEFAULT_DIFFICULTY;
-    this.roundNumber = 1;
+    this.difficultyName = this.session.difficultyName || DEFAULT_DIFFICULTY;
+    this.roundNumber = this.session.roundNumber;
     this.roundConfig = getRoundConfig(this.roundNumber);
     this.difficulty = getDifficultyConfig(this.difficultyName, this.roundNumber);
     this.lives = this.difficulty.lives;
-    this.scoreManager = new ScoreManager();
+    this.runSpeed = this.difficulty.runSpeed;
+    this.scoreManager = new ScoreManager(this.session.score);
     this.snailStompStates = new WeakMap();
 
     this.background = this.add.graphics().setScrollFactor(0);
@@ -62,15 +65,6 @@ export class GameScene extends Phaser.Scene {
       stroke: '#ffffff',
       strokeThickness: 4,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(10);
-    this.roundNotice = this.add.text(0, 0, '', {
-      fontFamily: 'sans-serif',
-      fontSize: '30px',
-      color: '#30415f',
-      fontStyle: 'bold',
-      backgroundColor: '#ffffffdd',
-      padding: { x: 18, y: 12 },
-      align: 'center',
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(20).setVisible(false);
     this.todoli = new Todoli(this, 0, 0);
     this.physics.add.existing(this.todoli);
     this.todoli.body
@@ -84,7 +78,7 @@ export class GameScene extends Phaser.Scene {
       color: '#30415f',
       fontStyle: 'bold',
     }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
-    this.scoreText = this.add.text(0, 0, '점수: 0', {
+    this.scoreText = this.add.text(0, 0, `점수: ${this.scoreManager.score}`, {
       fontFamily: 'sans-serif',
       fontSize: '20px',
       color: '#30415f',
@@ -145,6 +139,7 @@ export class GameScene extends Phaser.Scene {
     this.upKey.on('down', this.jump, this);
 
     const gameSize = this.scale.gameSize;
+    this.cameras.main.setScroll(0, 0);
     this.layout(gameSize);
     const groundY = gameSize.height * 0.79;
     this.todoli.setPosition(gameSize.width * 0.37, groundY);
@@ -154,13 +149,12 @@ export class GameScene extends Phaser.Scene {
     this.nextCarrotX = this.todoli.x + Math.max(gameSize.width * 0.52, 360);
     this.nextSnailX = this.todoli.x + Math.max(gameSize.width * 1.15, 900);
     this.nextGoldenCarrotX = this.todoli.x + Math.max(gameSize.width * 1.3, 1200);
-    this.beginRound(1);
+    this.beginRound();
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.jump, this);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.transitionTimer?.remove(false);
       this.goldenTimer?.remove(false);
       this.invulnerabilityTimer?.remove(false);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -170,46 +164,13 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  beginRound(roundNumber) {
-    this.roundNumber = roundNumber;
-    this.roundConfig = getRoundConfig(roundNumber);
-    this.difficulty = getDifficultyConfig(this.difficultyName, roundNumber);
-    this.runSpeed = this.difficulty.runSpeed;
-
-    if (roundNumber > 1) {
-      this.clearRoundEntities();
-      this.goldenTimer?.remove(false);
-      this.goldenTimer = null;
-      this.goldenExpiresAt = 0;
-      this.isGolden = false;
-      this.todoli.setGoldenState(false);
-      this.goldenStatusText.setVisible(false);
-      this.invulnerabilityTimer?.remove(false);
-      this.invulnerabilityTimer = null;
-      this.isInvulnerable = false;
-      this.tweens.killTweensOf(this.todoli);
-      this.todoli.setAlpha(1);
-      this.physics.world.resume();
-      this.todoli.body.reset(this.todoli.x, this.groundY);
-    }
-
-    this.isGameActive = true;
-    this.lives = this.difficulty.lives;
-    this.livesText.setText(`남은 목숨: ${this.lives}`);
-    this.roundText.setText(
-      `${roundNumber}/${ROUND_CONFIGS.length} ${this.roundConfig.name} · ${this.difficulty.label}`,
-    );
-    this.roundNotice.setVisible(false);
+  beginRound() {
     this.roundStartX = this.todoli.x;
     this.roundEndX = this.roundStartX + ROUND_DISTANCE;
     this.todoli.body.setVelocity(this.runSpeed, 0);
-    this.layout(this.scale.gameSize);
-
-    this.nextObstacleX = this.todoli.x + Math.max(this.scale.width * 0.72, 420);
-    this.nextCarrotX = this.todoli.x + Math.max(this.scale.width * 0.52, 360);
-    this.nextSnailX = this.todoli.x + Math.max(this.scale.width * 1.15, 900);
-    this.nextGoldenCarrotX = this.todoli.x + Math.max(this.scale.width * 1.3, 1200);
-    this.destinationMarker?.destroy();
+    this.roundText.setText(
+      `${this.roundNumber}/${ROUND_CONFIGS.length} ${this.roundConfig.name} · ${this.difficulty.label}`,
+    );
     this.createDestinationMarker();
   }
 
@@ -220,7 +181,6 @@ export class GameScene extends Phaser.Scene {
 
     this.isGameActive = false;
     this.todoli.body.setVelocity(0, 0);
-    this.physics.world.pause();
     this.clearRoundEntities();
     this.destinationMarker?.destroy();
     this.destinationMarker = null;
@@ -237,24 +197,16 @@ export class GameScene extends Phaser.Scene {
     this.todoli.setAlpha(1);
 
     const score = this.scoreManager.add(ROUND_BONUS);
+    this.session.score = score;
     this.scoreText.setText(`점수: ${score}`);
     this.showScorePopup(this.todoli.x, this.todoli.y - 245, ROUND_BONUS);
 
     if (this.roundNumber === ROUND_CONFIGS.length) {
-      this.roundNotice
-        .setText(`모든 라운드 완료!\n최종 점수: ${score}`)
-        .setVisible(true);
+      this.scene.start('EndingScene');
       return;
     }
 
-    const nextRound = this.roundNumber + 1;
-    this.roundNotice
-      .setText(`${this.roundConfig.name} 도착!\n+${ROUND_BONUS}점 · 다음 라운드`)
-      .setVisible(true);
-    this.transitionTimer = this.time.delayedCall(1500, () => {
-      this.transitionTimer = null;
-      this.beginRound(nextRound);
-    });
+    this.scene.start('RoundCompleteScene');
   }
 
   clearRoundEntities() {
@@ -316,8 +268,6 @@ export class GameScene extends Phaser.Scene {
     this.subtitle.setFontSize(Math.max(14, Math.min(20, shortSide * 0.04)));
     this.roundText.setPosition(width / 2, height * 0.215);
     this.roundText.setFontSize(Math.max(14, Math.min(18, shortSide * 0.036)));
-    this.roundNotice.setPosition(width / 2, height * 0.48);
-    this.roundNotice.setFontSize(Math.max(20, Math.min(34, shortSide * 0.065)));
     this.goldenStatusText.setPosition(width / 2, height * (width < 500 ? 0.29 : 0.235));
     this.goldenStatusText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
     this.livesText.setPosition(width - 20, width < 500 ? height * 0.23 : height * 0.05);
@@ -518,6 +468,7 @@ export class GameScene extends Phaser.Scene {
     carrot.body.enable = false;
     this.carrotGroup.remove(carrot);
     const score = this.scoreManager.add(CARROT_SCORE);
+    this.session.score = score;
     this.scoreText.setText(`점수: ${score}`);
 
     this.tweens.add({
@@ -540,6 +491,7 @@ export class GameScene extends Phaser.Scene {
     carrot.body.enable = false;
     this.goldenCarrotGroup.remove(carrot);
     const score = this.scoreManager.add(GOLDEN_CARROT_SCORE);
+    this.session.score = score;
     this.scoreText.setText(`점수: ${score}`);
 
     this.tweens.add({
@@ -624,6 +576,7 @@ export class GameScene extends Phaser.Scene {
 
     if (isStomp || isGoldenKill) {
       const score = this.scoreManager.add(SNAIL_SCORE);
+      this.session.score = score;
       this.scoreText.setText(`점수: ${score}`);
       this.showScorePopup(snail.x, snail.y - 28, SNAIL_SCORE);
       if (isStomp) {
@@ -729,11 +682,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   stopGame() {
+    if (!this.isGameActive) {
+      return;
+    }
+
     this.isGameActive = false;
+    this.session.score = this.scoreManager.score;
     this.todoli.body.setVelocity(0, 0);
     this.tweens.killTweensOf(this.todoli);
     this.todoli.setAlpha(1);
-    this.physics.world.pause();
+    this.scene.start('GameOverScene');
   }
 
   drawCloud(graphics, x, y, radius) {
