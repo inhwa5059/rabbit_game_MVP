@@ -580,6 +580,9 @@ export class GameScene extends Phaser.Scene {
     this.goldenTimer = null;
     this.goldenStatusText.setVisible(false);
     this.todoli.setGoldenState(false);
+    if (this.isGameActive) {
+      this.todoli.body.setVelocityX(this.runSpeed);
+    }
     this.showGoldenNotice('황금 상태 종료', '#536783');
   }
 
@@ -631,6 +634,7 @@ export class GameScene extends Phaser.Scene {
       if (isStomp) {
         this.todoli.body.setVelocityY(-this.jumpSpeed * 0.55);
       }
+      this.todoli.body.setVelocityX(this.runSpeed);
       return;
     }
 
@@ -690,6 +694,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.isGolden) {
+      this.todoli.body.setVelocityX(this.runSpeed);
       return;
     }
 
