@@ -3,10 +3,12 @@ import { Todoli } from '../characters/Todoli.js';
 import { RockObstacle } from '../obstacles/RockObstacle.js';
 import { TreeObstacle } from '../obstacles/TreeObstacle.js';
 import { Carrot } from '../items/Carrot.js';
-import { CARROT_SCORE, ScoreManager } from '../systems/ScoreManager.js';
+import { Snail } from '../enemies/Snail.js';
+import { CARROT_SCORE, SNAIL_SCORE, ScoreManager } from '../systems/ScoreManager.js';
 
 const STARTING_LIVES = 3;
 const CARROT_CLEARANCE = 140;
+const SNAIL_STOMP_TOLERANCE = 4;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -20,6 +22,7 @@ export class GameScene extends Phaser.Scene {
     this.isInvulnerable = false;
     this.lives = STARTING_LIVES;
     this.scoreManager = new ScoreManager();
+    this.snailStompStates = new WeakMap();
 
     this.background = this.add.graphics().setScrollFactor(0);
     this.ground = this.add.graphics().setScrollFactor(0);
@@ -67,6 +70,15 @@ export class GameScene extends Phaser.Scene {
       this,
     );
 
+    this.snailGroup = this.add.group();
+    this.physics.add.collider(
+      this.todoli,
+      this.snailGroup,
+      this.handleSnailCollision,
+      this.processSnailCollision,
+      this,
+    );
+
     this.carrotGroup = this.add.group();
     this.physics.add.overlap(
       this.todoli,
@@ -89,6 +101,7 @@ export class GameScene extends Phaser.Scene {
     this.todoli.body.setVelocityX(this.runSpeed);
     this.nextObstacleX = this.todoli.x + Math.max(gameSize.width * 0.72, 420);
     this.nextCarrotX = this.todoli.x + Math.max(gameSize.width * 0.52, 360);
+    this.nextSnailX = this.todoli.x + Math.max(gameSize.width * 1.15, 900);
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.jump, this);
 
@@ -142,6 +155,9 @@ export class GameScene extends Phaser.Scene {
     for (const carrot of this.carrotGroup.getChildren()) {
       carrot.placeOnGround(groundY);
     }
+    for (const snail of this.snailGroup.getChildren()) {
+      snail.placeOnGround(groundY);
+    }
 
     if (wasOnGround) {
       this.todoli.setY(groundY);
@@ -157,6 +173,7 @@ export class GameScene extends Phaser.Scene {
 
     this.updateObstacles();
     this.updateCarrots();
+    this.updateSnails();
 
     const camera = this.cameras.main;
     const targetScrollX = this.todoli.x - this.scale.width * 0.34;
@@ -221,6 +238,24 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  updateSnails() {
+    const cameraLeft = this.cameras.main.scrollX;
+    const spawnLimit = cameraLeft + this.cameras.main.width + 450;
+
+    while (this.nextSnailX < spawnLimit) {
+      this.snailGroup.add(new Snail(this, this.nextSnailX, this.groundY));
+      this.nextSnailX += Phaser.Math.Between(1500, 1900);
+    }
+
+    const snails = this.snailGroup.getChildren();
+    for (let i = snails.length - 1; i >= 0; i--) {
+      const snail = snails[i];
+      if (snail.x + snail.enemyWidth / 2 < cameraLeft - 100) {
+        this.removeSnail(snail);
+      }
+    }
+  }
+
   isCarrotPositionSafe(x) {
     return this.obstacleGroup.getChildren().every((obstacle) => {
       const clearDistance = (obstacle.obstacleWidth + 48) / 2 + CARROT_CLEARANCE;
@@ -238,15 +273,6 @@ export class GameScene extends Phaser.Scene {
     const score = this.scoreManager.add(CARROT_SCORE);
     this.scoreText.setText(`점수: ${score}`);
 
-    const popup = this.add.text(carrot.x, carrot.y - 36, `+${CARROT_SCORE}`, {
-      fontFamily: 'sans-serif',
-      fontSize: '22px',
-      color: '#b85f20',
-      fontStyle: 'bold',
-      stroke: '#ffffff',
-      strokeThickness: 4,
-    }).setOrigin(0.5).setDepth(10);
-
     this.tweens.add({
       targets: carrot,
       y: carrot.y - 24,
@@ -256,6 +282,70 @@ export class GameScene extends Phaser.Scene {
       ease: 'Back.Out',
       onComplete: () => carrot.destroy(),
     });
+    this.showScorePopup(carrot.x, carrot.y - 36, CARROT_SCORE);
+  }
+
+  processSnailCollision(todoli, snail) {
+    const body = todoli.body;
+    const previousBottom = body.prev.y + body.height;
+    const isStomp = body.velocity.y > 0
+      && previousBottom <= snail.body.top + SNAIL_STOMP_TOLERANCE;
+    this.snailStompStates.set(snail, isStomp);
+    return true;
+  }
+
+  handleSnailCollision(todoli, snail) {
+    if (!snail.active) {
+      return;
+    }
+
+    const isStomp = this.snailStompStates.get(snail) === true;
+    this.snailStompStates.delete(snail);
+    this.removeSnail(snail, isStomp);
+
+    if (isStomp) {
+      const score = this.scoreManager.add(SNAIL_SCORE);
+      this.scoreText.setText(`점수: ${score}`);
+      this.showScorePopup(snail.x, snail.y - 28, SNAIL_SCORE);
+      this.todoli.body.setVelocityY(-this.jumpSpeed * 0.55);
+      return;
+    }
+
+    this.damagePlayer();
+  }
+
+  removeSnail(snail, stomped = false) {
+    if (!snail.active) {
+      return;
+    }
+
+    snail.body.enable = false;
+    this.snailGroup.remove(snail);
+
+    if (stomped) {
+      this.tweens.add({
+        targets: snail,
+        scale: 0,
+        alpha: 0,
+        duration: 250,
+        onComplete: () => snail.destroy(),
+      });
+      return;
+    }
+
+    snail.destroy();
+  }
+
+  showScorePopup(x, y, points) {
+    const popup = this.add.text(x, y, `+${points}`, {
+      fontFamily: 'sans-serif',
+      fontSize: '22px',
+      color: '#b85f20',
+      fontStyle: 'bold',
+      stroke: '#ffffff',
+      strokeThickness: 4,
+    }).setOrigin(0.5).setDepth(10);
+
     this.tweens.add({
       targets: popup,
       y: popup.y - 28,
@@ -268,7 +358,10 @@ export class GameScene extends Phaser.Scene {
 
   handleObstacleCollision(todoli, obstacle) {
     this.removeObstacle(obstacle);
+    this.damagePlayer();
+  }
 
+  damagePlayer() {
     if (!this.isGameActive) {
       return;
     }
