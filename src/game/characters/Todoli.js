@@ -4,6 +4,12 @@ export class Todoli extends Phaser.GameObjects.Container {
   constructor(scene, x, y) {
     super(scene, x, y);
 
+    this.goldenAura = scene.add.graphics();
+    this.goldenAura.lineStyle(6, 0xffc72b, 0.9);
+    this.goldenAura.strokeRoundedRect(-67, -218, 134, 216, 48);
+    this.goldenAura.setVisible(false);
+    this.add(this.goldenAura);
+
     this.earPivot = scene.add.container(0, -128);
     const ears = scene.add.graphics();
     this.drawEars(ears);
@@ -16,6 +22,10 @@ export class Todoli extends Phaser.GameObjects.Container {
     this.add(drawing);
     this.setSize(150, 220);
     scene.add.existing(this);
+  }
+
+  setGoldenState(isGolden) {
+    this.goldenAura.setVisible(isGolden);
   }
 
   playJumpAnimation() {

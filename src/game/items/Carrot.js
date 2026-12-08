@@ -5,10 +5,20 @@ const HEIGHT = 80;
 const GROUND_OFFSET = 58;
 
 export class Carrot extends Phaser.GameObjects.Container {
-  constructor(scene, x, groundY) {
+  constructor(
+    scene,
+    x,
+    groundY,
+    {
+      kind = 'carrot',
+      bodyColor = 0xf28b35,
+      outlineColor = 0xc76828,
+      detailColor = 0xd7752b,
+    } = {},
+  ) {
     super(scene, x, groundY - GROUND_OFFSET);
 
-    this.kind = 'carrot';
+    this.kind = kind;
     this.itemWidth = WIDTH;
     this.itemHeight = HEIGHT;
     this.setSize(WIDTH, HEIGHT);
@@ -19,8 +29,8 @@ export class Carrot extends Phaser.GameObjects.Container {
     drawing.fillEllipse(3, -41, 12, 24);
     drawing.fillEllipse(10, -35, 10, 18);
 
-    drawing.fillStyle(0xf28b35, 1);
-    drawing.lineStyle(3, 0xc76828, 1);
+    drawing.fillStyle(bodyColor, 1);
+    drawing.lineStyle(3, outlineColor, 1);
     drawing.beginPath();
     drawing.moveTo(-14, -29);
     drawing.lineTo(14, -29);
@@ -31,7 +41,7 @@ export class Carrot extends Phaser.GameObjects.Container {
     drawing.fillPath();
     drawing.strokePath();
 
-    drawing.lineStyle(2, 0xd7752b, 1);
+    drawing.lineStyle(2, detailColor, 1);
     drawing.beginPath();
     drawing.moveTo(-7, -13);
     drawing.lineTo(-2, -10);
