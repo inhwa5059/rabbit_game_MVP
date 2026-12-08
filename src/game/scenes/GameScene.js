@@ -10,6 +10,7 @@ import { DEFAULT_DIFFICULTY, getDifficultyConfig } from '../config/difficultyCon
 import { getRoundConfig, ROUND_CONFIGS } from '../config/roundConfig.js';
 import { audioManager, bindAudioUnlock } from '../systems/AudioManager.js';
 import { gameSession } from '../systems/GameSession.js';
+import { createButton } from '../ui/createButton.js';
 import {
   CARROT_SCORE,
   GOLDEN_CARROT_SCORE,
@@ -110,6 +111,9 @@ export class GameScene extends Phaser.Scene {
       stroke: '#ffffff',
       strokeThickness: 4,
     }).setOrigin(0.5).setScrollFactor(0).setDepth(10).setVisible(false);
+    this.mainMenuButton = createButton(this, '메인 메뉴', () => this.returnToMenu());
+    this.mainMenuButton.background.setScrollFactor(0).setDepth(20);
+    this.mainMenuButton.text.setScrollFactor(0).setDepth(21);
 
     this.floorCollider = this.add.rectangle(5000000, 0, 10000000, 1, 0xffffff).setVisible(false);
     this.physics.add.existing(this.floorCollider, true);
@@ -170,14 +174,14 @@ export class GameScene extends Phaser.Scene {
     this.beginRound();
     this.updateRemainingDistance();
 
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.jump, this);
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerJump, this);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.goldenTimer?.remove(false);
       this.invulnerabilityTimer?.remove(false);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
-      this.input.off(Phaser.Input.Events.POINTER_DOWN, this.jump, this);
+      this.input.off(Phaser.Input.Events.POINTER_DOWN, this.handlePointerJump, this);
       this.jumpKey.off('down', this.jump, this);
       this.upKey.off('down', this.jump, this);
     });
@@ -227,7 +231,6 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    audioManager.play('roundComplete');
     this.scene.start('RoundCompleteScene');
   }
 
@@ -292,26 +295,46 @@ export class GameScene extends Phaser.Scene {
     this.floorCollider.body.updateFromGameObject();
 
     const isLandscape = width > height;
-    this.title.setPosition(width / 2, height * (isLandscape ? 0.045 : 0.105));
+    const isCompactPortrait = !isLandscape && width < 500;
     this.title.setFontSize(Math.max(18, Math.min(38, shortSide * (isLandscape ? 0.05 : 0.075))));
-    this.subtitle.setPosition(width / 2, height * (isLandscape ? 0.12 : 0.17));
     this.subtitle.setFontSize(Math.max(14, Math.min(20, shortSide * 0.04)));
-    this.roundText.setPosition(width / 2, height * (isLandscape ? 0.18 : 0.215));
     this.roundText.setFontSize(Math.max(14, Math.min(18, shortSide * 0.036)));
-    this.goldenStatusText.setPosition(width / 2, height * (
-      isLandscape ? 0.245 : width < 500 ? 0.29 : 0.235
-    ));
     this.goldenStatusText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
     const topHudY = height * 0.05;
-    const livesHudY = !isLandscape && width < 500 ? height * 0.23 : topHudY;
+    const livesHudY = topHudY;
+    const menuButtonWidth = Math.min(132, width - 32);
+    const menuButtonHeight = Math.max(44, Math.min(52, shortSide * 0.12));
+    this.mainMenuButton
+      .setPosition(16 + menuButtonWidth / 2, topHudY + menuButtonHeight / 2)
+      .setSize(menuButtonWidth, menuButtonHeight)
+      .setFontSize(Math.max(13, Math.min(16, shortSide * 0.04)));
+    const leftHudY = topHudY + menuButtonHeight + 8;
+    this.scoreText.setPosition(20, leftHudY);
+    this.scoreText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
+
+    const portraitTitleX = width / 2;
+    const titleY = isCompactPortrait
+      ? leftHudY + this.scoreText.height + 16 + this.title.height / 2
+      : height * (isLandscape ? 0.045 : 0.105);
+    this.title.setPosition(portraitTitleX, titleY);
+    const subtitleY = isCompactPortrait
+      ? titleY + this.title.height / 2 + 12 + this.subtitle.height / 2
+      : height * (isLandscape ? 0.12 : 0.17);
+    this.subtitle.setPosition(width / 2, subtitleY);
+    const roundTextY = isCompactPortrait
+      ? subtitleY + this.subtitle.height / 2 + 12 + this.roundText.height / 2
+      : height * (isLandscape ? 0.18 : 0.215);
+    this.roundText.setPosition(width / 2, roundTextY);
+    const goldenStatusY = isCompactPortrait
+      ? roundTextY + this.roundText.height / 2 + 12 + this.goldenStatusText.height / 2
+      : height * (isLandscape ? 0.245 : width < 500 ? 0.29 : 0.235);
+    this.goldenStatusText.setPosition(width / 2, goldenStatusY);
     this.livesText.setPosition(width - 20, livesHudY);
     const hudFontSize = Math.max(16, Math.min(22, shortSide * 0.045));
     this.livesText.setFontSize(hudFontSize);
     this.remainingDistanceText
       .setPosition(width - 20, livesHudY + this.livesText.height + 6)
       .setFontSize(hudFontSize);
-    this.scoreText.setPosition(20, topHudY);
-    this.scoreText.setFontSize(Math.max(16, Math.min(22, shortSide * 0.045)));
 
     this.todoli.setScale(Math.min(width * 0.3 / 150, height * 0.43 / 220));
     this.cameras.main.setScroll(this.cameras.main.scrollX, 0);
@@ -391,6 +414,16 @@ export class GameScene extends Phaser.Scene {
 
     this.jumpBufferExpiresAt = this.time.now + JUMP_BUFFER_DURATION_MS;
     this.consumeBufferedJump(this.time.now);
+  }
+
+  handlePointerJump(pointer) {
+    const button = this.mainMenuButton.background;
+    const withinButtonHitArea = Math.abs(pointer.x - button.x)
+      <= button.displayWidth / 2 + 12
+      && Math.abs(pointer.y - button.y) <= button.displayHeight / 2;
+    if (!withinButtonHitArea) {
+      this.jump();
+    }
   }
 
   consumeBufferedJump(time) {
@@ -764,13 +797,13 @@ export class GameScene extends Phaser.Scene {
 
     this.lives -= 1;
     this.livesText.setText(`남은 목숨: ${this.lives}`);
-    audioManager.play('damage');
 
     if (this.lives === 0) {
       this.stopGame();
       return;
     }
 
+    audioManager.play('damage');
     this.todoli.body.setVelocityX(this.runSpeed);
     this.isInvulnerable = true;
     this.tweens.add({
@@ -806,8 +839,33 @@ export class GameScene extends Phaser.Scene {
     this.todoli.body.setVelocity(0, 0);
     this.tweens.killTweensOf(this.todoli);
     this.todoli.setAlpha(1);
-    audioManager.play('gameOver');
     this.scene.start('GameOverScene');
+  }
+
+  returnToMenu() {
+    if (!this.isGameActive) {
+      return;
+    }
+
+    this.isGameActive = false;
+    this.todoli.body.setVelocity(0, 0);
+    this.clearRoundEntities();
+    this.destinationMarker?.destroy();
+    this.destinationMarker = null;
+    this.destinationHouse = null;
+    this.goldenTimer?.remove(false);
+    this.goldenTimer = null;
+    this.goldenExpiresAt = 0;
+    this.isGolden = false;
+    this.todoli.setGoldenState(false);
+    this.goldenStatusText.setVisible(false);
+    this.invulnerabilityTimer?.remove(false);
+    this.invulnerabilityTimer = null;
+    this.isInvulnerable = false;
+    this.tweens.killTweensOf(this.todoli);
+    this.todoli.setAlpha(1);
+    audioManager.stopMusic();
+    this.scene.start('MenuScene');
   }
 
   drawCloud(graphics, x, y, radius) {

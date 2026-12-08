@@ -109,7 +109,7 @@ export class MenuScene extends Phaser.Scene {
 
     this.isStartingGame = true;
     gameSession.startNewRun(this.selectedDifficulty);
-    audioManager.playAfterUnlock('startMelody');
+    audioManager.playMusicAfterUnlock('startMelody');
     this.scene.start('GameScene');
   }
 

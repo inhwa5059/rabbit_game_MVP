@@ -1,5 +1,8 @@
+const HIT_AREA_PADDING_X = 12;
+
 export function createButton(scene, label, onClick) {
   let selected = false;
+  let pressedPointerId = null;
   const background = scene.add.rectangle(0, 0, 240, 54, 0xffffff, 0.94)
     .setStrokeStyle(3, 0x65758e)
     .setInteractive({ useHandCursor: true });
@@ -11,7 +14,24 @@ export function createButton(scene, label, onClick) {
     align: 'center',
   }).setOrigin(0.5);
 
-  background.on('pointerdown', onClick);
+  background.on('pointerdown', (pointer) => {
+    if (pressedPointerId === null) {
+      pressedPointerId = pointer.id;
+    }
+  });
+  background.on('pointerup', (pointer) => {
+    if (pressedPointerId !== pointer.id) {
+      return;
+    }
+
+    pressedPointerId = null;
+    onClick(pointer);
+  });
+  background.on('pointerupoutside', (pointer) => {
+    if (pressedPointerId === pointer.id) {
+      pressedPointerId = null;
+    }
+  });
   background.on('pointerover', () => background.setFillStyle(selected ? 0xb9dcf5 : 0xe4f1ff, 1));
   background.on('pointerout', () => background.setFillStyle(selected ? 0xcbe8ff : 0xffffff, selected ? 1 : 0.94));
 
@@ -29,8 +49,9 @@ export function createButton(scene, label, onClick) {
     },
     setSize(width, height) {
       background.setSize(width, height);
-      background.removeInteractive();
-      background.setInteractive({ useHandCursor: true });
+      background.input.hitArea
+        .setPosition(-HIT_AREA_PADDING_X, 0)
+        .setSize(width + HIT_AREA_PADDING_X * 2, height);
       return this;
     },
     setFontSize(size) {

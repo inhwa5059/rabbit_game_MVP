@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DIFFICULTIES } from '../config/difficultyConfig.js';
 import { getRoundConfig } from '../config/roundConfig.js';
 import { gameSession } from '../systems/GameSession.js';
-import { bindAudioUnlock } from '../systems/AudioManager.js';
+import { audioManager, bindAudioUnlock } from '../systems/AudioManager.js';
 import { createButton, drawMenuBackground } from '../ui/createButton.js';
 
 export class GameOverScene extends Phaser.Scene {
@@ -12,6 +12,8 @@ export class GameOverScene extends Phaser.Scene {
 
   create() {
     bindAudioUnlock(this);
+    this.isTransitioning = false;
+    audioManager.playMusic('gameOverMelody');
     const background = drawMenuBackground(this, 0xd5e1f3, 0x9ca9bb);
     this.layoutBackground = background.layout;
     this.title = this.add.text(0, 0, '다시 도전해요!', {
@@ -48,11 +50,23 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   retryCurrentRound() {
+    if (this.isTransitioning) {
+      return;
+    }
+
+    this.isTransitioning = true;
     gameSession.restoreCheckpoint();
+    audioManager.playMusicAfterUnlock('startMelody');
     this.scene.start('GameScene');
   }
 
   returnToMenu() {
+    if (this.isTransitioning) {
+      return;
+    }
+
+    this.isTransitioning = true;
+    audioManager.stopMusic();
     this.scene.start('MenuScene');
   }
 

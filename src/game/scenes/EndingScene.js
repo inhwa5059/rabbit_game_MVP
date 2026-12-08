@@ -33,11 +33,12 @@ export class EndingScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
     });
-    audioManager.playAfterUnlock('ending');
+    audioManager.playMusic('endingMelody');
     this.layout(this.scale.gameSize);
   }
 
   returnToMenu() {
+    audioManager.stopMusic();
     this.scene.start('MenuScene');
   }
 

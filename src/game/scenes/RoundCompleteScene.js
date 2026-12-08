@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getRoundConfig, ROUND_CONFIGS } from '../config/roundConfig.js';
 import { gameSession } from '../systems/GameSession.js';
-import { bindAudioUnlock } from '../systems/AudioManager.js';
+import { audioManager, bindAudioUnlock } from '../systems/AudioManager.js';
 import { bindScreenKeys, createButton, drawMenuBackground } from '../ui/createButton.js';
 
 export class RoundCompleteScene extends Phaser.Scene {
@@ -11,6 +11,8 @@ export class RoundCompleteScene extends Phaser.Scene {
 
   create() {
     bindAudioUnlock(this);
+    this.isStartingNextRound = false;
+    audioManager.playMusic('roundClearMelody');
     const background = drawMenuBackground(this);
     this.layoutBackground = background.layout;
     this.title = this.add.text(0, 0, '라운드 도착!', {
@@ -38,11 +40,13 @@ export class RoundCompleteScene extends Phaser.Scene {
   }
 
   startNextRound() {
-    if (gameSession.roundNumber >= ROUND_CONFIGS.length) {
+    if (this.isStartingNextRound || gameSession.roundNumber >= ROUND_CONFIGS.length) {
       return;
     }
 
+    this.isStartingNextRound = true;
     gameSession.startRound(gameSession.roundNumber + 1);
+    audioManager.playMusicAfterUnlock('startMelody');
     this.scene.start('GameScene');
   }
 
