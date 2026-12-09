@@ -24,8 +24,19 @@ const GOLDEN_DURATION_MS = 8000;
 const GOLDEN_CARROT_SEARCH_DISTANCE = 800;
 const ROUND_DISTANCE = 21000;
 const ROUND_BONUS = 500;
+const LIFE_BONUS_PER_LIFE = 1000;
+const DESKTOP_CHARACTER_SCALE = 0.8;
+const DESKTOP_WORLD_SCALE = 1.08;
 const JUMP_BUFFER_DURATION_MS = 150;
 const COYOTE_TIME_MS = 100;
+
+function isDesktopDevice(width) {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return !window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  return width >= 768;
+}
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -54,6 +65,8 @@ export class GameScene extends Phaser.Scene {
     this.difficulty = getDifficultyConfig(this.difficultyName, this.roundNumber);
     this.lives = this.difficulty.lives;
     this.runSpeed = this.difficulty.runSpeed;
+    this.isDesktop = isDesktopDevice(this.scale.gameSize.width);
+    this.worldScaleFactor = this.isDesktop ? DESKTOP_WORLD_SCALE : 1;
     this.scoreManager = new ScoreManager(this.session.score);
     this.snailStompStates = new WeakMap();
 
@@ -222,10 +235,16 @@ export class GameScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.todoli);
     this.todoli.setAlpha(1);
 
-    const score = this.scoreManager.add(ROUND_BONUS);
+    const livesRemaining = Math.max(0, this.lives);
+    const lifeBonus = livesRemaining * LIFE_BONUS_PER_LIFE;
+    const roundBonus = ROUND_BONUS + lifeBonus;
+    this.session.lastRoundLivesRemaining = livesRemaining;
+    this.session.lastRoundLivesBonus = lifeBonus;
+    this.session.lastRoundBonus = roundBonus;
+    const score = this.scoreManager.add(roundBonus);
     this.session.score = score;
     this.scoreText.setText(`점수: ${score}`);
-    this.showScorePopup(this.todoli.x, this.todoli.y - 245, ROUND_BONUS);
+    this.showScorePopup(this.todoli.x, this.todoli.y - 245, roundBonus);
 
     if (this.roundNumber === ROUND_CONFIGS.length) {
       this.scene.start('EndingScene');
@@ -337,7 +356,8 @@ export class GameScene extends Phaser.Scene {
       .setPosition(width - 20, livesHudY + this.livesText.height + 6)
       .setFontSize(hudFontSize);
 
-    this.todoli.setScale(Math.min(width * 0.22 / 150, height * 0.3 / 220));
+    const characterScale = Math.min(width * 0.22 / 150, height * 0.3 / 220);
+    this.todoli.setScale(characterScale * (this.isDesktop ? DESKTOP_CHARACTER_SCALE : 1));
     this.cameras.main.setScroll(this.cameras.main.scrollX, 0);
 
     for (const obstacle of this.obstacleGroup.getChildren()) {
@@ -485,7 +505,7 @@ export class GameScene extends Phaser.Scene {
     const Obstacle = Phaser.Math.Between(0, 99) < this.roundConfig.treeChance
       ? TreeObstacle
       : RockObstacle;
-    const obstacle = new Obstacle(this, x, this.groundY);
+    const obstacle = new Obstacle(this, x, this.groundY, this.worldScaleFactor);
     this.obstacleGroup.add(obstacle);
   }
 
@@ -525,7 +545,12 @@ export class GameScene extends Phaser.Scene {
     );
 
     while (this.nextSnailX < spawnLimit) {
-      this.snailGroup.add(new Snail(this, this.nextSnailX, this.groundY));
+      this.snailGroup.add(new Snail(
+        this,
+        this.nextSnailX,
+        this.groundY,
+        this.worldScaleFactor,
+      ));
       this.nextSnailX += Phaser.Math.Between(...this.difficulty.snailSpacing);
     }
 
@@ -567,13 +592,14 @@ export class GameScene extends Phaser.Scene {
 
   isCarrotPositionSafe(x) {
     return this.obstacleGroup.getChildren().every((obstacle) => {
-      const clearDistance = (obstacle.obstacleWidth + 48) / 2 + CARROT_CLEARANCE;
+      const carrotWidth = 48 * this.worldScaleFactor;
+      const clearDistance = (obstacle.obstacleWidth + carrotWidth) / 2 + CARROT_CLEARANCE;
       return Math.abs(obstacle.x - x) >= clearDistance;
     });
   }
 
   isGoldenCarrotPositionSafe(x) {
-    const goldenWidth = 48;
+    const goldenWidth = 48 * this.worldScaleFactor;
     const obstaclesAreClear = this.obstacleGroup.getChildren().every((obstacle) => {
       const clearDistance = (obstacle.obstacleWidth + goldenWidth) / 2 + CARROT_CLEARANCE;
       return Math.abs(obstacle.x - x) >= clearDistance;

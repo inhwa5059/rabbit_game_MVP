@@ -15,6 +15,9 @@ class GameSession {
     this.score = 0;
     this.roundNumber = 1;
     this.checkpointScore = 0;
+    this.lastRoundLivesRemaining = 0;
+    this.lastRoundLivesBonus = 0;
+    this.lastRoundBonus = 0;
   }
 
   startRound(roundNumber) {

@@ -3,6 +3,10 @@ import Phaser from 'phaser';
 const WIDTH = 48;
 const HEIGHT = 80;
 const GROUND_OFFSET = 58;
+const VISUAL_SCALE = 0.82;
+const BODY_SCALE = 0.86;
+
+const getWorldScale = (scene) => scene.worldScaleFactor ?? 1;
 
 export class Carrot extends Phaser.GameObjects.Container {
   constructor(
@@ -11,20 +15,24 @@ export class Carrot extends Phaser.GameObjects.Container {
     groundY,
     { kind = 'carrot', heightOffset = GROUND_OFFSET } = {},
   ) {
-    super(scene, x, groundY - heightOffset);
+    const worldScale = getWorldScale(scene);
+    super(scene, x, groundY - heightOffset * worldScale);
 
     this.kind = kind;
-    this.heightOffset = heightOffset;
-    this.itemWidth = WIDTH;
-    this.itemHeight = HEIGHT;
-    this.setSize(WIDTH, HEIGHT);
+    this.heightOffset = heightOffset * worldScale;
+    this.itemWidth = WIDTH * worldScale;
+    this.itemHeight = HEIGHT * worldScale;
+    this.setSize(this.itemWidth, this.itemHeight);
 
     const textureKey = kind === 'golden-carrot' ? 'item-golden-carrot' : 'item-carrot';
-    this.add(scene.add.image(0, 0, textureKey).setDisplaySize(WIDTH + 12, HEIGHT + 8));
+    this.add(scene.add.image(0, 0, textureKey).setDisplaySize(
+      (WIDTH + 12) * VISUAL_SCALE * worldScale,
+      (HEIGHT + 8) * VISUAL_SCALE * worldScale,
+    ));
 
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
-    this.body.setSize(36, 60);
+    this.body.setSize(36 * BODY_SCALE * worldScale, 60 * BODY_SCALE * worldScale);
   }
 
   placeOnGround(groundY) {

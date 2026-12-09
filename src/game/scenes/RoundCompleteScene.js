@@ -59,7 +59,11 @@ export class RoundCompleteScene extends Phaser.Scene {
     this.title.setPosition(width / 2, height * 0.24);
     this.title.setFontSize(Math.max(26, Math.min(42, shortSide * 0.085)));
     this.details.setText(
-      `${currentRound.name} 완료!  +500점\n현재 점수: ${gameSession.score}\n다음: ${nextRound.name}`,
+      `${currentRound.name} 완료!\n`
+        + `도착 +500 + 목숨 ${gameSession.lastRoundLivesRemaining}×1,000 `
+        + `= +${gameSession.lastRoundBonus}점\n`
+        + `현재 점수: ${gameSession.score}\n`
+        + `다음: ${nextRound.name}`,
     );
     this.details.setPosition(width / 2, height * 0.43);
     this.details.setFontSize(Math.max(16, Math.min(22, shortSide * 0.044)));

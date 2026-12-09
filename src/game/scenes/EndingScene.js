@@ -49,7 +49,11 @@ export class EndingScene extends Phaser.Scene {
     this.title.setPosition(width / 2, height * 0.28);
     this.title.setFontSize(Math.max(27, Math.min(44, shortSide * 0.09)));
     this.details
-      .setText(`세 라운드를 모두 통과했어요!\n최종 점수: ${gameSession.score}`)
+      .setText(
+        `세 라운드를 모두 통과했어요!\n최종 점수: ${gameSession.score}\n`
+          + `마지막 목숨 보너스: ${gameSession.lastRoundLivesRemaining} `
+          + `× 1,000 = ${gameSession.lastRoundLivesBonus}점`,
+      )
       .setPosition(width / 2, height * 0.47)
       .setFontSize(Math.max(17, Math.min(23, shortSide * 0.046)));
     this.menuButton
