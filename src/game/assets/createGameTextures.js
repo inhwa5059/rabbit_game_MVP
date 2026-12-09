@@ -16,27 +16,10 @@ function createTodoliBody(scene) {
 
     graphics.fillStyle(0xffffff, 1);
     graphics.lineStyle(4, 0x59657a, 1);
-    graphics.fillRoundedRect(49, 112, 26, 48, 12);
-    graphics.strokeRoundedRect(49, 112, 26, 48, 12);
-    graphics.fillRoundedRect(89, 112, 26, 48, 12);
-    graphics.strokeRoundedRect(89, 112, 26, 48, 12);
-    graphics.fillEllipse(59, 163, 40, 20);
-    graphics.strokeEllipse(59, 163, 40, 20);
-    graphics.fillEllipse(105, 163, 40, 20);
-    graphics.strokeEllipse(105, 163, 40, 20);
-    graphics.fillStyle(0xe5edf6, 1);
-    graphics.fillEllipse(54, 158, 13, 5);
-    graphics.fillEllipse(100, 158, 13, 5);
-
     graphics.fillStyle(0x68a9e8, 1);
     graphics.lineStyle(4, 0x477fb6, 1);
     graphics.fillRoundedRect(38, 48, 88, 83, 25);
     graphics.strokeRoundedRect(38, 48, 88, 83, 25);
-    graphics.fillStyle(0xffffff, 1);
-    graphics.fillRoundedRect(21, 64, 27, 48, 14);
-    graphics.strokeRoundedRect(21, 64, 27, 48, 14);
-    graphics.fillRoundedRect(116, 64, 27, 48, 14);
-    graphics.strokeRoundedRect(116, 64, 27, 48, 14);
 
     graphics.fillStyle(0x5274c7, 1);
     graphics.lineStyle(4, 0x405d9d, 1);
@@ -72,14 +55,14 @@ function createTodoliHead(scene) {
     graphics.fillEllipse(48, 35, 18, 8);
 
     graphics.fillStyle(0xf3a4b4, 0.85);
-    graphics.fillEllipse(34, 79, 16, 8);
-    graphics.fillEllipse(94, 79, 16, 8);
+    graphics.fillEllipse(32, 81, 18, 9);
+    graphics.fillEllipse(96, 81, 18, 9);
     graphics.fillStyle(0x59657a, 1);
-    graphics.fillEllipse(48, 64, 8, 13);
-    graphics.fillEllipse(80, 64, 8, 13);
+    graphics.fillEllipse(47, 63, 9, 15);
+    graphics.fillEllipse(81, 63, 9, 15);
     graphics.fillStyle(0xffffff, 1);
-    graphics.fillCircle(47, 61, 2.4);
-    graphics.fillCircle(79, 61, 2.4);
+    graphics.fillCircle(45, 59, 3);
+    graphics.fillCircle(79, 59, 3);
     graphics.fillStyle(0xffc7cf, 1);
     graphics.fillEllipse(64, 79, 20, 15);
     graphics.fillStyle(0xe98b9c, 1);
@@ -108,6 +91,32 @@ function createTodoliEar(scene) {
     graphics.fillRoundedRect(13, 17, 16, 66, 8);
     graphics.fillStyle(0xffd9df, 0.72);
     graphics.fillRoundedRect(16, 20, 5, 48, 3);
+  });
+}
+
+function createTodoliLeg(scene) {
+  createTexture(scene, 'todoli-leg', 52, 76, (graphics) => {
+    graphics.fillStyle(0x405d9d, 1);
+    graphics.lineStyle(3, 0x344d83, 1);
+    graphics.fillRoundedRect(12, 3, 28, 48, 12);
+    graphics.strokeRoundedRect(12, 3, 28, 48, 12);
+    graphics.fillStyle(0xffffff, 1);
+    graphics.lineStyle(3, 0x59657a, 1);
+    graphics.fillEllipse(27, 59, 34, 21);
+    graphics.strokeEllipse(27, 59, 34, 21);
+    graphics.fillStyle(0xe5edf6, 1);
+    graphics.fillEllipse(22, 56, 12, 5);
+  });
+}
+
+function createTodoliArm(scene) {
+  createTexture(scene, 'todoli-arm', 40, 58, (graphics) => {
+    graphics.fillStyle(0xffffff, 1);
+    graphics.lineStyle(3, 0x59657a, 1);
+    graphics.fillRoundedRect(7, 4, 26, 43, 13);
+    graphics.strokeRoundedRect(7, 4, 26, 43, 13);
+    graphics.fillStyle(0xf7fbff, 1);
+    graphics.fillEllipse(20, 42, 13, 17);
   });
 }
 
@@ -336,6 +345,8 @@ export function createGameTextures(scene) {
   createTodoliBody(scene);
   createTodoliHead(scene);
   createTodoliEar(scene);
+  createTodoliLeg(scene);
+  createTodoliArm(scene);
   createCarrot(scene, 'item-carrot');
   createCarrot(scene, 'item-golden-carrot', true);
   createSnail(scene);

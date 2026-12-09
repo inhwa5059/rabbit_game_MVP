@@ -81,8 +81,8 @@ export class GameScene extends Phaser.Scene {
     this.todoli = new Todoli(this, 0, 0);
     this.physics.add.existing(this.todoli);
     this.todoli.body
-      .setSize(60, 180)
-      .setOffset(45, -70)
+      .setSize(64, 205)
+      .setOffset(43, -95)
       .setCollideWorldBounds(false);
 
     this.livesText = this.add.text(0, 0, `남은 목숨: ${this.lives}`, {
@@ -203,6 +203,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.isGameActive = false;
+    this.todoli.stopRunningAnimation();
     this.remainingDistanceText.setText('남은 거리: 0');
     this.todoli.body.setVelocity(0, 0);
     this.clearRoundEntities();
@@ -336,7 +337,7 @@ export class GameScene extends Phaser.Scene {
       .setPosition(width - 20, livesHudY + this.livesText.height + 6)
       .setFontSize(hudFontSize);
 
-    this.todoli.setScale(Math.min(width * 0.3 / 150, height * 0.43 / 220));
+    this.todoli.setScale(Math.min(width * 0.22 / 150, height * 0.3 / 220));
     this.cameras.main.setScroll(this.cameras.main.scrollX, 0);
 
     for (const obstacle of this.obstacleGroup.getChildren()) {
@@ -371,6 +372,10 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.consumeBufferedJump(time);
+    this.todoli.updateRunAnimation(
+      time,
+      this.todoli.body.onFloor() || this.todoli.body.blocked.down,
+    );
     this.updateObstacles();
     this.updateCarrots();
     this.updateSnails();
@@ -834,6 +839,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.isGameActive = false;
+    this.todoli.stopRunningAnimation();
     this.remainingDistanceText.setText('남은 거리: 0');
     this.session.score = this.scoreManager.score;
     this.todoli.body.setVelocity(0, 0);
@@ -848,6 +854,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.isGameActive = false;
+    this.todoli.stopRunningAnimation();
     this.todoli.body.setVelocity(0, 0);
     this.clearRoundEntities();
     this.destinationMarker?.destroy();
